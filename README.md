@@ -14,20 +14,24 @@ Lights up the edges of your Windows screen in time with your music, and adds ani
 - **Synced lyrics:** 38 styles, on the desktop or on top of your windows, with timing adjustment per song.
 - **Backgrounds:** music video previews, moving cover art or your own video. Can also be shown in front of everything.
 - **Player and clock:** 14 players and 7 clocks for your desktop, with volume and the previous and next songs.
+- **Player menus:** two drop-down menus, styled like the player you use. One picks where music plays; the other opens what you've played, what Spotify suggests for you and your playlists.
 - **Stickers:** turn any image into a desktop sticker that dances to the music. The background is removed on your PC.
 - **Sound:** 10-band equalizer, 18 presets and effects such as bass, reverb, 8D, lo-fi, pitch and vocal removal, for whichever app is playing.
-- **Library:** search, playlists, likes, history and most played.
+- **Library:** search, playlists, likes, history and most played. Copies Spotify playlists with the same songs, order and cover.
 - **Extras:** hide Aurora from screenshots and recordings, turn the light off in full screen, start with Windows.
 
 ![Sixteen of the light styles](docs/lights.jpg)
 
 ## Music sources
 
-Aurora follows most music apps and browsers. It can also play music itself:
+Aurora follows the music app you already use and ignores videos and other sounds. In browsers, it accepts songs that name their album. You choose which apps count in **Sistema**.
+
+It can also play music itself. The first time, it asks where you listen and opens the sign-in page:
 
 - **Your files:** MP3, M4A, FLAC, WAV, WMA and AAC, with speed control.
 - **YouTube Music:** search and playlists inside Aurora. An optional browser extension connects the one open in your browser.
-- **Spotify, SoundCloud, Apple Music and Deezer:** through their own web players.
+- **Spotify:** search and playlists inside Aurora, through its web player.
+- **SoundCloud, Amazon Music, Apple Music and Deezer:** through their own web players.
 - **Spotify Premium:** search, playlists and queue inside Aurora, using your own Spotify Client ID. Lyrics and video are off in this mode.
 
 ## Install
@@ -60,7 +64,7 @@ The buttons are in Spanish; the **Guía** tab has a full guide in English.
 
 No Aurora account, ads or analytics. Sound is analyzed on your PC and never uploaded, and the microphone is never used.
 
-To find lyrics, videos, covers and singers, Aurora sends song details to LRCLIB and Apple, and to Deezer when Duet is on. Apple also gets your library searches, and Spotify gets track IDs when you use Spotify or Rustify. Lyrics for browser videos are off by default, because they send video titles to LRCLIB and Apple.
+To find lyrics, videos, covers and singers, Aurora sends song details to LRCLIB and Apple, and to Deezer when Duet is on. Apple also gets your library searches, or Spotify does if you play music from it, and Spotify gets track IDs when you use Spotify or Rustify. Two options for browsers are off by default because they send titles out: lyrics for videos (to LRCLIB and Apple) and checking whether something is a published song (to Apple and Deezer).
 
 **Never share the `datos` folder: it holds your sign-in sessions.** It's next to the app, or in `%LOCALAPPDATA%\Aurora` if that location is read-only.
 
@@ -79,7 +83,7 @@ See the [development notes](docs/DEVELOPMENT.md) for how the code is organized.
 
 ## Good to know
 
-You use each music service with your own account and under its terms. Two features may stop working or not be allowed by the service: playing YouTube Music in a separate Brave window with its ad blocking (you can turn this off in **Plataformas**), and reading the next song from Spotify's web player.
+You use each music service with your own account and under its terms. Two features may stop working or not be allowed by the service: playing YouTube Music in a separate Brave window with its ad blocking (you can turn this off in **Plataformas**), and using Spotify's web player to read and play your playlists.
 
 Aurora isn't affiliated with any service or artist shown. Names, covers, photos, previews and lyrics belong to their owners.
 

@@ -35,7 +35,7 @@ public sealed class Ajustes
     public List<Sticker> Stickers { get; set; } = new();
     public bool TodasPantallas { get; set; } = true; public bool IconoPortada { get; set; } = true;
     public bool Reloj { get; set; } = true;
-    public bool SoloMusica { get; set; } = true;
+    public bool SoloMusica { get; set; } = true; public bool MusicaNavegador { get; set; } = false; /* pregunta a Apple y a Deezer si lo del navegador es una cancion: solo si se pide */ public Dictionary<string, bool> Apps { get; set; } = new(); /* las que se dijo a mano que cuentan, o que no */ public Dictionary<string, string> AppsVistas { get; set; } = new(); public List<string> ConCuenta { get; set; } = new(); /* plataformas en las que ya se entro alguna vez */ public List<string> SinCuenta { get; set; } = new(); /* plataformas en las que se eligio seguir sin entrar */
     public bool ApagarEnJuegos { get; set; } = true;
     public bool OcultaAlGrabar { get; set; } = false;
     public float ReproX { get; set; } = -1; public float ReproY { get; set; } = -1;

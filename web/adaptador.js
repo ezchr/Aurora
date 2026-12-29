@@ -1,6 +1,6 @@
 // Se pone en la web de música que elijas. Solo mira qué suena y le pasa los botones: no toca cuentas, contraseñas ni anuncios.
 (() => {
-  if (window.top !== window || window.__auroraWeb) return; const canal = window.chrome?.webview || window.__auroraCanal; if (!canal) return; window.__auroraWeb = true;
+  if (window.top !== window || window.__auroraWeb) return; const canal = window.chrome?.webview || window.__auroraCanal; if (!canal) return; const yo = window.__auroraWeb = {};
   const mandos = {}, medios = new Set(); let marca = null, factor = 1, nivel = 1;
   const MS = window.MediaSession?.prototype;
   if (MS) {
@@ -31,6 +31,7 @@
     if (k !== antes || salto || ya - espera > (x.titulo ? 2000 : 1500)) { antes = k; ultima = x.pos; espera = ya; canal.postMessage(x); }
   }, 350);
   const ir = s => { const m = elige(); if (mandos.seekto) mandos.seekto({ action: 'seekto', seekTime: s }); else if (m) m.currentTime = s; };
+  yo.mira = mira; yo.ir = ir; // para pide_spotify.js
   const hacer = {
     pausa() { const x = mira(), q = x.toca ? 'pause' : 'play', m = elige(); if (mandos[q]) mandos[q]({ action: q }); else if (m) x.toca ? m.pause() : m.play(); },
     parar() { if (mira().toca) hacer.pausa(); },

@@ -40,7 +40,7 @@ public sealed class Brave : IDisposable
     /// Espera a su ventana y la aparta. No se esconde del todo: una pagina que se cree escondida no empieza canciones.
     public async Task Acostar() { for (int i = 0; i < 300 && !p.HasExited; i++) { EnumWindows((q, _) => { Win.GetWindowThreadProcessId(q, out uint d); if (d != p.Id || !IsWindowVisible(q)) return true; var c = new char[40]; int n = Win.GetClassName(q, c, 40); if (!new string(c, 0, n).StartsWith("Chrome_WidgetWin")) return true; h = q; return false; }, 0); if (h != 0) { Apartar(); return; } await Task.Delay(40); } }
     /// Fuera de la pantalla, sin icono en la barra de tareas ni en Alt+Tab, pero viva.
-    void Apartar() { vista = false; Win.ShowWindow(h, 0); Win.SetLong(h, -20, (Win.GetLong(h, -20) | 0x80) & ~0x40000); SetWindowPos(h, 1, -30000, -30000, 1180, 780, 0x10); Win.ShowWindow(h, 4); }
+    public void Apartar() { vista = false; Win.ShowWindow(h, 0); Win.SetLong(h, -20, (Win.GetLong(h, -20) | 0x80) & ~0x40000); SetWindowPos(h, 1, -30000, -30000, 1180, 780, 0x10); Win.ShowWindow(h, 4); }
     public void Ensenar() { if (h == 0) return; if (!vista) { Win.ShowWindow(h, 0); Win.SetLong(h, -20, (Win.GetLong(h, -20) | 0x40000) & ~0x80); } var a = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea; if (!vista) { int w = Math.Min(a.Width - 60, 1180), al = Math.Min(a.Height - 60, 780); SetWindowPos(h, 0, a.Left + (a.Width - w) / 2 + lejos, a.Top + (a.Height - al) / 2, w, al, 0x14); } vista = true; Win.ShowWindow(h, IsIconic(h) ? 9 : 5); if (lejos == 0) SetForegroundWindow(h); }
     /// Al minimizarla se esconde del todo, como las demas ventanas de Aurora.
     public void Vigilar() { if (vista && h != 0 && IsIconic(h)) Apartar(); }

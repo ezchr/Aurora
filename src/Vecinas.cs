@@ -39,6 +39,7 @@ public sealed class Vecinas : IDisposable
         if (c.Proceso == "Aurora") { (r.Antes, r.Mas) = pro.Vecinas(6); r.Luego = r.Mas.FirstOrDefault(); r.Segura = true; r.De = "En tu cola"; r.Nota = r.Luego == null ? "Es la última de tu cola." : "Sigue «" + r.Luego.Titulo + "», de tu cola."; return r; }
         var cv = yt.Viva; if (yt.Conectada && cv != null && Misma(cv.Ahora, c)) { r.Antes = cv.Antes; r.Mas = cv.Luego; r.Luego = cv.Luego.FirstOrDefault(); r.Segura = true; r.De = yt.ColaTitulo == "" ? "En " + yt.Nombre : yt.ColaTitulo; r.ListaYt = yt.SuenaLista; r.Nota = r.Luego == null ? "Es la última de la cola." : "Sigue «" + r.Luego.Titulo + "», según " + yt.Nombre + "."; cuadraba = DateTime.UtcNow; return r; }
 
+        if (yt.Turno?.Vecinas_(c) is { } tu) { r.Antes = tu.Antes; r.Mas = tu.Luego; r.Luego = tu.Luego.FirstOrDefault(); r.Segura = true; r.De = yt.Turno.Nombre == "" ? "En tu lista" : yt.Turno.Nombre; r.Nota = r.Luego == null ? "Es la última de la lista." : "Sigue «" + r.Luego.Titulo + "», de " + (yt.Turno.Nombre == "" ? "tu lista" : "«" + yt.Turno.Nombre + "»") + "."; return r; }
         if (c.Proceso == "web" && yt.Web.Cola is { } f)
         {   // Spotify dentro de Aurora: la cola la dice su pagina. Se busca por donde va, porque la pagina y la lista no cambian a la vez.
             var todas = new List<Pista> { f.Ahora }; todas.AddRange(f.Luego); int va = -1, falta = 0; for (int i = 0; i < Math.Min(3, todas.Count); i++) { var p = rus.Completa(todas[i]); if (p == null) falta++; else if (Misma(p, c)) { va = i; break; } }
@@ -137,18 +138,19 @@ public sealed class Rustify : IDisposable
     Pista Ficha(string id)
     {
         if (fichas.TryGetValue(id, out var p)) return p; if (pedidas.TryGetValue(id, out var t) && (DateTime.UtcNow - t).TotalSeconds < 60) return null; pedidas[id] = DateTime.UtcNow;
-        Task.Run(async () =>
-        {
+        Task.Run(async () => { var q = await Traer(id, fin.Token); if (q != null) { fichas[id] = q; Guardar(); } }); return null;
+    }
+    public static async Task<Pista> Traer(string id, CancellationToken corta = default)
+    {
             try
             {
-                string h = await web.GetStringAsync("https://open.spotify.com/embed/track/" + id, fin.Token); var m = Regex.Match(h, @"<script id=""__NEXT_DATA__""[^>]*>(.*?)</script>", RegexOptions.Singleline); using var j = JsonDocument.Parse(m.Success ? m.Groups[1].Value : "{}"); var e = j.RootElement; foreach (string k in new[] { "props", "pageProps", "state", "data", "entity" }) if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(k, out e)) { e = default; break; }
-                if (e.ValueKind != JsonValueKind.Object) { using var r = await web.GetAsync("https://open.spotify.com/oembed?url=https://open.spotify.com/track/" + id, fin.Token); if (!r.IsSuccessStatusCode) return; using var o = JsonDocument.Parse(await r.Content.ReadAsStringAsync()); if (S(o.RootElement, "title") == "") return; fichas[id] = new Pista { Id = "sp:" + id, Titulo = S(o.RootElement, "title"), Foto = Foto(S(o.RootElement, "thumbnail_url")), App = "Rustify" }; Guardar(); return; } // alguna ficha viene incompleta
+                string h = await web.GetStringAsync("https://open.spotify.com/embed/track/" + id, corta); var m = Regex.Match(h, @"<script id=""__NEXT_DATA__""[^>]*>(.*?)</script>", RegexOptions.Singleline); using var j = JsonDocument.Parse(m.Success ? m.Groups[1].Value : "{}"); var e = j.RootElement; foreach (string k in new[] { "props", "pageProps", "state", "data", "entity" }) if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(k, out e)) { e = default; break; }
+                if (e.ValueKind != JsonValueKind.Object) { using var r = await web.GetAsync("https://open.spotify.com/oembed?url=https://open.spotify.com/track/" + id, corta); if (!r.IsSuccessStatusCode) return null; using var o = JsonDocument.Parse(await r.Content.ReadAsStringAsync()); if (S(o.RootElement, "title") == "") return null; return new Pista { Id = "sp:" + id, Titulo = S(o.RootElement, "title"), Foto = Foto(S(o.RootElement, "thumbnail_url")), App = "Rustify" }; } // alguna ficha viene incompleta
                 string foto = ""; if (e.TryGetProperty("visualIdentity", out var vi) && vi.TryGetProperty("image", out var im) && im.ValueKind == JsonValueKind.Array) foto = im.EnumerateArray().Where(x => S(x, "url") != "").OrderBy(x => Math.Abs((x.TryGetProperty("maxWidth", out var w) && w.TryGetInt32(out int n) ? n : 0) - 300)).Select(x => S(x, "url")).FirstOrDefault() ?? "";
                 var q = new Pista { Id = "sp:" + id, Titulo = S(e, "name"), Artista = e.TryGetProperty("artists", out var ar) && ar.ValueKind == JsonValueKind.Array ? string.Join(", ", ar.EnumerateArray().Select(x => S(x, "name")).Where(x => x != "")) : "", Foto = Foto(foto), Dur = e.TryGetProperty("duration", out var d) && d.TryGetDouble(out double ms) ? ms / 1000 : 0, App = "Rustify" };
-                if (q.Titulo == "") return; fichas[id] = q; Guardar();
+                return q.Titulo == "" ? null : q;
             }
-            catch (OperationCanceledException) { } catch (Exception e) { Diario.Apuntar("ficha de Spotify", e); }
-        }); return null;
+            catch (OperationCanceledException) { return null; } catch (Exception e) { Diario.Apuntar("ficha de Spotify", e); return null; }
     }
     void Guardar() { lock (pedidas) try { var d = fichas.ToArray(); if (d.Length > 1200) d = d.Where(x => cache.Any(c => c.Id == x.Key)).ToArray(); Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta, JsonSerializer.Serialize(d.ToDictionary(x => x.Key, x => x.Value))); } catch (Exception e) { Diario.Apuntar("fichas", e); } }
     public void Dispose() => fin.Cancel();

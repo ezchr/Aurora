@@ -24,20 +24,21 @@ public sealed class Web : IDisposable
     public const string Propia = "aurora.example"; // direccion inventada que solo existe dentro de Aurora
     public static readonly Sitio[] Sitios = {
         new("ytm", "YouTube Music", "Tus listas y la búsqueda salen aquí mismo. Se puede usar sin cuenta.", "https://music.youtube.com/", "https://music.youtube.com/search?q=", "music.youtube.com", Color.FromArgb(255, 84, 84), "Y"),
-        new("spotify", "Spotify", "Con tu cuenta, gratis o Premium. Eliges la música en su ventana.", "https://open.spotify.com/", "https://open.spotify.com/search/", "open.spotify.com", Color.FromArgb(88, 214, 141), "S"),
+        new("spotify", "Spotify", "Con tu cuenta, gratis o Premium. Tus listas y la búsqueda salen aquí mismo.", "https://open.spotify.com/", "https://open.spotify.com/search/", "open.spotify.com", Color.FromArgb(88, 214, 141), "S"),
         new("sdk", "Spotify Premium", "Listas, búsqueda y cola aquí mismo. Pide Premium y una clave tuya.", "https://" + Propia + "/spotify.html", null, Propia, Color.FromArgb(88, 214, 141), "S+"),
         new("soundcloud", "SoundCloud", "Con tu cuenta, gratis o de pago. Eliges la música en su ventana.", "https://soundcloud.com/discover", "https://soundcloud.com/search/sounds?q=", "soundcloud.com", Color.FromArgb(255, 150, 70), "So"),
-        new("apple", "Apple Music", "Con tu suscripción. Sin ella solo suenan avances.", "https://music.apple.com/", "https://music.apple.com/search?term=", "music.apple.com", Color.FromArgb(255, 110, 150), "A"),
+        new("amazon", "Amazon Music", "Con tu cuenta, gratis o de pago. Eliges la música en su ventana.", "https://music.amazon.com/", "https://music.amazon.com/search/", "music.amazon.com", Color.FromArgb(37, 209, 218), "Am"),
+        new("apple", "Apple Music", "Con tu suscripción. Sin ella solo suenan avances.", "https://music.apple.com/" + Clip.Pais.ToLowerInvariant() + "/new", "https://music.apple.com/search?term=", "music.apple.com", Color.FromArgb(255, 110, 150), "A"),
         new("deezer", "Deezer", "Con tu cuenta, gratis o de pago. Eliges la música en su ventana.", "https://www.deezer.com/", "https://www.deezer.com/search/", "deezer.com", Color.FromArgb(178, 120, 255), "D"),
     };
     public static Sitio De(string id) => Sitios.FirstOrDefault(s => s.Id == id);
 
     /// Lo que suena en la web, tal como ella lo cuenta.
-    public sealed class Dato { public string Titulo = "", Artista = "", Album = "", Foto = "", Uri = "", Lista = ""; public double Dur, Pos; public DateTime En = DateTime.UtcNow, Empezo; public bool Toca, Medio, Anuncio; public Pista Antes; public List<Pista> Luego = new(); }
+    public sealed class Dato { public string Titulo = "", Artista = "", Album = "", Foto = "", Uri = "", Lista = ""; public double Dur, Pos; public DateTime En = DateTime.UtcNow, Empezo; public bool Toca, Medio, Anuncio; public Pista Antes; public List<Pista> Luego = new(); public Dato Tapado() { var d = (Dato)MemberwiseClone(); d.Titulo = "Anuncio"; d.Artista = d.Foto = ""; d.Anuncio = true; return d; } }
 
     readonly Ajustes aj; readonly Icon ico; readonly int lejos; readonly bool muda; VentanaWeb v; Sitio puesto; CoreWebView2Environment env; int caidas, vez; Brave bv; Puente puente; /// El enlace con la extension: por ahi habla el Brave de Aurora.
     public Puente Puente { get => puente; set { puente = value; puente.Suena += j => EnHilo(() => { if (bv != null && puesto?.Id == "ytm") Contar(j, puesto); }); } } bool contesta; (string V, string L) ultima = ("", ""); public bool EnBrave => bv != null; public nint AsaBrave => bv?.Asa ?? 0; public bool PuedeBrave => Brave.Ruta != null; readonly Control hilo; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; string publicado = "";
-    public volatile Dato Ahora; public volatile string Estado = ""; public event Action Cambio; public sealed record Fila(Pista Ahora, Pista Antes, List<Pista> Luego, DateTime En); public volatile Fila Cola; /* la cola que cuenta la propia plataforma */ public event Action<JsonElement> Aparte; /* mensajes del reproductor de Spotify */ public Sitio Puesto => puesto; public int Pid { get; private set; } public nint Asa => v?.Handle ?? 0; public WebView2 Vista => v?.W;
+    public volatile Dato Ahora; public volatile string Estado = ""; public event Action Cambio; public sealed record Fila(Pista Ahora, Pista Antes, List<Pista> Luego, DateTime En, bool Anuncio = false); public volatile Fila Cola; /* la cola que cuenta la propia plataforma */ public event Action<JsonElement> Aparte; /* mensajes del reproductor de Spotify */ public event Action<JsonElement> Pide; /* lo que contesta pide_spotify.js */ public Func<string, bool> Toma; /* quien lleva una lista propia atiende antes el anterior y el siguiente */ public Sitio Puesto => puesto; public int Pid { get; private set; } public nint Asa => v?.Handle ?? 0; public WebView2 Vista => v?.W;
     static readonly bool SinPublicar = Environment.GetEnvironmentVariable("AURORA_CALLADA") == "1"; /* ensayos con Aurora abierta: que la de verdad no vea la de prueba */ static readonly bool Ensayando = Environment.GetEnvironmentVariable("AURORA_WEB") != null; static string Carpeta => Path.Combine(Ajustes.Carpeta, "web"); static readonly string Paginas = Environment.GetEnvironmentVariable("AURORA_WEB") ?? Path.Combine(AppContext.BaseDirectory, "web");
 
     public Web(Ajustes aj, Icon ico, int lejos, bool muda, Control hilo)
@@ -67,48 +68,65 @@ public sealed class Web : IDisposable
         if (bv != b) return; bv = null; b.Dispose(); var a = Ahora; var (v1, l1) = ultima; Ahora = null; Publicar(); int yo = ++vez; if (caidas++ > 6) { puesto = null; Estado = "Brave se cerró varias veces."; Cambio?.Invoke(); return; }
         (string, string, double)? q = a is { Toca: true, Anuncio: false } && v1 != "" ? (v1, l1, a.Dur > 0 ? Math.Clamp((a.Pos + (DateTime.UtcNow - a.En).TotalSeconds) / a.Dur, 0, 0.98) : 0) : null; _ = Otra(); async Task Otra() { try { await ConBrave(s, yo, q); } catch (Exception e) { Diario.Apuntar("brave", e); } }
     }
-    public void Vigilar() => bv?.Vigilar();
+    /// Si su pagina desaparecio por lo que sea, se abre otra vez.
+    public void Vigilar() { bv?.Vigilar(); if (v is { IsDisposed: true } && puesto is { } s && Estado == "") { Diario.Apuntar("la pagina de " + s.Nombre + " ya no estaba: se abre otra vez"); Recargar(); } }
+    /// Abre la pagina de nuevo desde cero, con la misma sesion.
+    public void Recargar() => EnHilo(() => { if (puesto is not { } s || bv != null) return; vez++; Cerrar(); puesto = null; Usar(s.Id); });
     /// Con o sin Brave: se cierra y se abre de la otra forma.
     public void CambiarBrave(bool si) => EnHilo(() => { aj.ConBrave = si; aj.Guardar(); if (puesto?.Id != "ytm") return; vez++; Cerrar(); puesto = null; Usar("ytm"); });
 
     async Task Abrir(Sitio s, int yo)
     {
         if (s.Id == "ytm" && aj.ConBrave && Brave.Ruta != null) { await ConBrave(s, yo); return; }
-        env ??= await CoreWebView2Environment.CreateAsync(null, Carpeta, new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling") { AreBrowserExtensionsEnabled = true, Language = "es-MX" }); if (yo != vez) return;
+        env ??= await CoreWebView2Environment.CreateAsync(null, Carpeta, new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=HardwareMediaKeyHandling,CalculateNativeWinOcclusion,IntensiveWakeUpThrottling") { AreBrowserExtensionsEnabled = true, Language = System.Globalization.CultureInfo.CurrentUICulture.Name /* el del Windows de cada quien */ }); if (yo != vez) return;
         var x = v = new VentanaWeb(s, ico, lejos); x.Nacer(); var op = env.CreateCoreWebView2ControllerOptions(); op.ProfileName = s.Id; /* cada plataforma con su propia sesion */ await x.W.EnsureCoreWebView2Async(env, op); if (yo != vez) { x.Dispose(); return; }
-        var c = x.W.CoreWebView2; Pid = (int)c.BrowserProcessId; c.IsMuted = muda; c.Settings.IsStatusBarEnabled = false; c.Settings.AreDevToolsEnabled = false; c.Settings.IsPasswordAutosaveEnabled = false; c.Settings.IsGeneralAutofillEnabled = false;
+        var c = x.W.CoreWebView2; Pid = navegador = (int)c.BrowserProcessId; c.IsMuted = muda; c.Settings.IsStatusBarEnabled = false; c.Settings.AreDevToolsEnabled = false; c.Settings.IsPasswordAutosaveEnabled = false; c.Settings.IsGeneralAutofillEnabled = false;
         c.PermissionRequested += (_, a) => { if (a.PermissionKind is not CoreWebView2PermissionKind.Autoplay) a.State = CoreWebView2PermissionState.Deny; }; c.DownloadStarting += (_, a) => a.Cancel = true; c.LaunchingExternalUriScheme += (_, a) => a.Cancel = true; c.WindowCloseRequested += (_, _) => x.Hide(); c.ContainsFullScreenElementChanged += (_, _) => { };
         c.NavigationStarting += (_, a) => { if (!a.Uri.StartsWith("https://") && !a.Uri.StartsWith("about:")) a.Cancel = true; else if (factor != 1) Confirmado = 0; }; c.WebMessageReceived += (_, a) => Llego(a, s); c.ProcessFailed += (_, a) => { Diario.Apuntar("la web se cayo: " + a.ProcessFailedKind); if (a.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited && yo == vez && caidas++ < 4) { env = a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited ? null : env; puesto = null; Ahora = null; Usar(s.Id); } };
         if (Ensayando && s.Id != "sdk") c.SetVirtualHostNameToFolderMapping(Propia, Paginas, CoreWebView2HostResourceAccessKind.Allow);
-        if (s.Id == "sdk") { c.SetVirtualHostNameToFolderMapping(Propia, Paginas, CoreWebView2HostResourceAccessKind.DenyCors); c.NewWindowRequested += (_, a) => { a.Handled = true; if (a.Uri.StartsWith("https://open.spotify.com/")) Hoja.AbrirFuera(a.Uri); }; } else { if (s.Id == "spotify") await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "cola_spotify.js"))); await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "adaptador.js"))); }
+        if (s.Id == "sdk") { c.SetVirtualHostNameToFolderMapping(Propia, Paginas, CoreWebView2HostResourceAccessKind.DenyCors); c.NewWindowRequested += (_, a) => { a.Handled = true; if (a.Uri.StartsWith("https://open.spotify.com/")) Hoja.AbrirFuera(a.Uri); }; } else { if (s.Id == "spotify") await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "cola_spotify.js"))); await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "adaptador.js"))); if (s.Id == "spotify") await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "pide_spotify.js"))); await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "cuenta.js"))); }
         if (s.Id == "ytm") try { await c.Profile.AddBrowserExtensionAsync(Path.Combine(AppContext.BaseDirectory, "extension")); } catch (Exception e) { Diario.Apuntar("extension dentro", e); }
         if (yo != vez) return; c.DOMContentLoaded += (_, _) => { if (aj.VolumenWeb != 1) Mandar("volumen", aj.VolumenWeb); if (factor != 1) Mandar("factor", factor); }; c.Navigate(Environment.GetEnvironmentVariable("AURORA_IR") ?? s.Casa); Estado = ""; x.Acostar();
     }
-    void Cerrar() { Cola = null; Ahora = null; Pid = 0; factor = Confirmado = 1; Publicar(); if (bv != null) { var y = bv; bv = null; y.Dispose(); } if (v == null) return; var x = v; v = null; x.Dispose(); }
+    void Cerrar() { Cuenta = null; Cola = null; Ahora = null; Pid = 0; factor = Confirmado = 1; Publicar(); if (bv != null) { var y = bv; bv = null; y.Dispose(); } if (v == null) return; var x = v; v = null; x.Dispose(); }
 
     void Llego(CoreWebView2WebMessageReceivedEventArgs a, Sitio s)
     {
-        if (s != puesto || !Uri.TryCreate(a.Source, UriKind.Absolute, out var u) || !(u.Host == s.Dominio || u.Host.EndsWith("." + s.Dominio) || Ensayando && u.Host == Propia)) return; JsonElement j; try { j = JsonDocument.Parse(a.WebMessageAsJson).RootElement; } catch (JsonException) { return; } if (j.ValueKind == JsonValueKind.Object) Contar(j, s);
+        if (s != puesto || !Uri.TryCreate(a.Source, UriKind.Absolute, out var u) || !(u.Host == s.Dominio || u.Host.EndsWith("." + s.Dominio) || s.Id == "amazon" && u.Host.StartsWith("music.amazon.") /* cada pais, el suyo */ || Ensayando && u.Host == Propia)) return; JsonElement j; try { j = JsonDocument.Parse(a.WebMessageAsJson).RootElement; } catch (JsonException) { return; } if (j.ValueKind == JsonValueKind.Object) Contar(j, s);
     }
+    /// Los anuncios de la cuenta gratis se distinguen por la cola de Spotify; su titulo llega un poco antes o un poco despues.
+    bool enAnuncio; string titAnuncio, titCrudo = ""; DateTime titDesde;
     void Contar(JsonElement j, Sitio s)
     {
         contesta = true; if (S(j, "t") == "factor") { Confirmado = (float)N(j, "x"); if (MathF.Abs(Confirmado - factor) > 0.0001f) Mandar("factor", factor); if (Math.Abs(N(j, "v") - aj.VolumenWeb) > 0.004) Mandar("volumen", aj.VolumenWeb); return; }
         if (S(j, "t") == "listo") Mandar("volumen", aj.VolumenWeb); if (S(j, "t") == "cola" && s.Id == "spotify")
         {
             Pista Q(JsonElement x) { string u = S(x, "uri"); return new Pista { Id = "sp:" + u.Split(':')[^1], Titulo = S(x, "titulo"), Artista = S(x, "artista"), Foto = Foto(S(x, "foto")), App = "Spotify" }; } IEnumerable<JsonElement> E(string k) => j.TryGetProperty(k, out var l) && l.ValueKind == JsonValueKind.Array ? l.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).Take(8) : Array.Empty<JsonElement>();
-            if (j.TryGetProperty("ahora", out var ah) && ah.ValueKind == JsonValueKind.Object) { if (Cola == null) Diario.Apuntar($"la cola de Spotify llega: {E("luego").Count()} siguientes"); Cola = new Fila(Q(ah), E("antes").Select(Q).LastOrDefault(), E("luego").Select(Q).ToList(), DateTime.UtcNow); Cambio?.Invoke(); } return;
+            if (j.TryGetProperty("ahora", out var ah) && ah.ValueKind == JsonValueKind.Object) { if (!B(j, "anuncio")) enAnuncio = false; else if (!enAnuncio) { enAnuncio = true; titAnuncio = Ahora != null && (DateTime.UtcNow - titDesde).TotalSeconds < 2 ? titCrudo : null; if (titAnuncio != null) Ahora = Ahora.Tapado(); } if (Cola == null) Diario.Apuntar($"la cola de Spotify llega: {E("luego").Count()} siguientes"); Cola = new Fila(Q(ah), E("antes").Select(Q).LastOrDefault(), E("luego").Select(Q).ToList(), DateTime.UtcNow, B(j, "anuncio")); Cambio?.Invoke(); } return;
         }
+        if (S(j, "t") == "cuenta") { bool si = S(j, "cuenta") == "si"; if (Cuenta != si) { Cuenta = si; Cambio?.Invoke(); } return; }
+        if (S(j, "t") == "pide") { if (s.Id == "spotify") Pide?.Invoke(j); return; }
         if (S(j, "t") != "sonando") { if (s.Id == "sdk") Aparte?.Invoke(j); return; } var ant = Ahora;
         var d = new Dato { Titulo = S(j, "titulo"), Artista = S(j, "artista"), Album = S(j, "album"), Foto = Foto(S(j, "foto")), Uri = S(j, "uri"), Lista = S(j, "lista"), Dur = N(j, "dur"), Pos = N(j, "pos"), Toca = B(j, "toca"), Medio = B(j, "medio"), Anuncio = B(j, "anuncio") }; if (d.Titulo == "") { if (ant != null) { Ahora = null; Publicar(); Cambio?.Invoke(); } return; }
+        if (s.Id == "spotify") { if (d.Titulo != titCrudo) { titCrudo = d.Titulo; titDesde = DateTime.UtcNow; if (enAnuncio && titAnuncio == null) titAnuncio = d.Titulo; } d.Anuncio = titAnuncio != null && d.Titulo == titAnuncio; if (!enAnuncio && !d.Anuncio) titAnuncio = null; }
         if (bv != null && !d.Anuncio && puente is { SuenaV: { Length: > 0 } sv }) ultima = (sv, puente.SuenaLista); if (d.Anuncio) { d.Titulo = "Anuncio"; d.Artista = ""; d.Foto = ""; } if (s.Id == "sdk") { Pista P(JsonElement x) => new() { Id = "sp:" + S(x, "uri").Split(':')[^1], Titulo = S(x, "titulo"), Artista = S(x, "artista"), Album = S(x, "album"), Foto = Foto(S(x, "foto")), Dur = N(x, "dur"), App = "Spotify" }; IEnumerable<Pista> L(string k) => j.TryGetProperty(k, out var l) && l.ValueKind == JsonValueKind.Array ? l.EnumerateArray().Take(6).Where(x => S(x, "titulo") != "").Select(P) : Array.Empty<Pista>(); d.Antes = L("antes").LastOrDefault(); d.Luego = L("luego").ToList(); }
         d.Empezo = d.Toca ? ant is { Toca: true } ? ant.Empezo : DateTime.UtcNow : default; bool otra = ant == null || ant.Titulo != d.Titulo || ant.Artista != d.Artista || ant.Toca != d.Toca; Ahora = d; Publicar(); if (otra) Cambio?.Invoke();
     }
     static string S(JsonElement j, string k) => j.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() is { Length: > 900 } l ? l[..900] : v.GetString() : ""; static double N(JsonElement j, string k) => j.TryGetProperty(k, out var v) && v.TryGetDouble(out double x) && double.IsFinite(x) ? Math.Clamp(x, 0, 360000) : 0; static bool B(JsonElement j, string k) => j.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.True;
-    static string Foto(string f) => Uri.TryCreate(f, UriKind.Absolute, out var u) && u.Scheme == "https" && !u.IsLoopback && u.HostNameType == UriHostNameType.Dns ? f : "";
+    public static string Foto(string f) => Uri.TryCreate(f, UriKind.Absolute, out var u) && u.Scheme == "https" && !u.IsLoopback && u.HostNameType == UriHostNameType.Dns ? f : "";
 
     /// pausa, parar, sig, ant, antes, ir (0..1), factor (volumen interno, para los efectos), llave (la del SDK)
-    public void Mandar(string que, object x = null) => EnHilo(() => { try { if (bv != null) puente?.Mando(que, x); else if (v?.W.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(new { que, x = x ?? 0 })); } catch (Exception e) { Diario.Apuntar("mando web", e); } });
-    public void Ensenar(string url = null) => EnHilo(() => { if (bv != null) { if (url != null) puente?.Mando("navega", url); bv.Ensenar(); return; } if (v == null) return; if (url != null && v.W.CoreWebView2 is { } c) c.Navigate(url); v.Ensenar(); });
+    public void Mandar(string que, object x = null) { if (que is "sig" or "ant" or "antes" && Toma?.Invoke(que) == true) return; Echar(que, x); }
+    void Echar(string que, object x) => EnHilo(() => { try { if (bv != null) puente?.Mando(que, x); else if (v?.W.CoreWebView2 is { } c) c.PostWebMessageAsJson(JsonSerializer.Serialize(new { que, x = x ?? 0 })); } catch (Exception e) { Diario.Apuntar("mando web", e); } });
+    /// Antes de ensenar su ventana: con el fondo al frente quedaria tapada, y pareceria que no paso nada.
+    public Action Mostrada;
+    public void Ensenar(string url = null) => EnHilo(() => { if (bv != null || v != null) Mostrada?.Invoke(); if (bv != null) { if (url != null) puente?.Mando("navega", url); bv.Ensenar(); return; } if (v == null) return; if (url != null && v.W.CoreWebView2 is { } c) c.Navigate(url); v.Ensenar(); });
+    /// Hay sesion iniciada en su pagina? null = todavia no se sabe.
+    public bool? Cuenta { get; private set; }
+    /// Abre su ventana en la pagina de iniciar sesion.
+    public void Entrar() { if (puesto?.Id == "ytm") Ensenar("https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"); else { Ensenar(); Mandar("entrar"); } }
+    public void AlFrente() => EnHilo(() => { if (v is { IsDisposed: false, Visible: true }) { v.TopMost = true; v.TopMost = false; if (lejos == 0) v.Activate(); } });
+    public void Esconder() => EnHilo(() => { if (bv != null) bv.Apartar(); else v?.Hide(); });
     public void Buscar(string texto) { if (puesto?.Busca is { } b) IrA(b + Uri.EscapeDataString(texto)); }
     /// Ensena una pagina de la plataforma. En Spotify se cambia sin recargar, para no cortar lo que suena.
     public void IrA(string url) { if (puesto?.Id == "spotify" && Ahora != null) { Mandar("ruta", url.Replace("https://open.spotify.com", "")); Ensenar(); } else Ensenar(url); }
@@ -135,7 +153,13 @@ public sealed class Web : IDisposable
         catch (Exception e) { Diario.Apuntar("publicar", e); }
     }
     public bool EsMia(string titulo) => Ahora is { } d && d.Titulo == titulo;
-    public void Dispose() { vez++; Cerrar(); st.IsEnabled = false; mp.Dispose(); }
+    int navegador;
+    public void Dispose() { vez++; Cerrar(); st.IsEnabled = false; mp.Dispose(); Rematar(); }
+    /// Al salir, su navegador se cierra solo; pero a veces se queda vivo sin nadie que lo use. Se le da un momento y, si sigue ahi, se cierra. Es solo el de Aurora.
+    void Rematar()
+    {
+        if (navegador == 0) return; try { using var p = Process.GetProcessById(navegador); if (!p.ProcessName.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase)) return; for (int i = 0; i < 60 && !p.HasExited; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(50); } if (!p.HasExited) { p.Kill(true); Diario.Apuntar("el navegador de la plataforma no se cerraba: cerrado"); } } catch (ArgumentException) { } catch (Exception e) { Diario.Apuntar("cerrar el navegador", e); }
+    }
 }
 
 /// La ventana de la plataforma. Cerrarla solo la esconde.
@@ -151,5 +175,6 @@ public sealed class VentanaWeb : Form
     public void Nacer() { ShowInTaskbar = false; Bounds = new Rectangle(-30000, -30000, sitio.Width, sitio.Height); Show(); }
     public void Acostar() { if (Left < -20000) Hide(); }
     public void Ensenar() { if (Left < -20000) Bounds = sitio; ShowInTaskbar = lejos == 0; Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; if (lejos == 0) Activate(); }
-    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
+    /// Se cierre como se cierre (la X, la barra de tareas, el administrador), solo se esconde: si se destruyera, la musica y los mandos se quedarian sin pagina.
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is not (CloseReason.ApplicationExitCall or CloseReason.WindowsShutDown)) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
 }

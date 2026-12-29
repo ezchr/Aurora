@@ -14,20 +14,24 @@ Ilumina los bordes de tu pantalla de Windows al ritmo de la música, y añade le
 - **Letra sincronizada:** 38 estilos, en el escritorio o por encima de las ventanas, con ajuste de tiempo por canción.
 - **Fondos:** avances de videoclips, portada en movimiento o un video tuyo. También se pueden traer al frente de todo.
 - **Reproductor y reloj:** 14 reproductores y 7 relojes para el escritorio, con volumen y las canciones anterior y siguiente.
+- **Menús del reproductor:** dos menús desplegables con el aspecto del reproductor que uses. Uno elige dónde suena la música; el otro abre lo que has escuchado, lo que Spotify te sugiere y tus listas.
 - **Stickers:** convierte cualquier imagen en un sticker que baila con la música. El fondo se quita en tu PC.
 - **Sonido:** ecualizador de 10 bandas, 18 ajustes listos y efectos como graves, sala, 8D, lo-fi, tono y quitar la voz, para la app que esté sonando.
-- **Biblioteca:** búsqueda, listas, me gusta, historial y lo más oído.
+- **Biblioteca:** búsqueda, listas, me gusta, historial y lo más oído. Copia listas de Spotify con las mismas canciones, orden y portada.
 - **Extras:** ocultar Aurora en capturas y grabaciones, apagar la luz a pantalla completa, iniciar con Windows.
 
 ![Dieciséis de los estilos de luz](docs/lights.jpg)
 
 ## De dónde sale la música
 
-Aurora acompaña a la mayoría de las apps de música y navegadores. También puede tocar ella misma:
+Aurora acompaña a la app de música que ya uses y no hace caso de videos ni de otros sonidos. Del navegador acepta las canciones que traen el nombre de su disco. Qué apps cuentan se elige en **Sistema**.
+
+También puede tocar ella misma. La primera vez pregunta dónde escuchas música y abre la página para iniciar sesión:
 
 - **Tus archivos:** MP3, M4A, FLAC, WAV, WMA y AAC, con control de velocidad.
 - **YouTube Music:** búsqueda y listas dentro de Aurora. Una extensión opcional conecta el que tengas abierto en tu navegador.
-- **Spotify, SoundCloud, Apple Music y Deezer:** con sus propios reproductores web.
+- **Spotify:** búsqueda y listas dentro de Aurora, con su reproductor web.
+- **SoundCloud, Amazon Music, Apple Music y Deezer:** con sus propios reproductores web.
 - **Spotify Premium:** búsqueda, listas y cola dentro de Aurora, con tu propio Client ID de Spotify. En este modo no hay letra ni video.
 
 ## Instalar
@@ -60,7 +64,7 @@ La pestaña **Guía** de la app explica cómo se usa.
 
 Sin cuenta de Aurora, anuncios ni estadísticas de uso. El sonido se analiza en tu PC y nunca se sube, y el micrófono no se usa.
 
-Para encontrar letras, videos, portadas y cantantes, Aurora envía datos de la canción a LRCLIB y a Apple, y a Deezer si Dueto está encendido. Apple también recibe lo que buscas en la biblioteca, y Spotify recibe identificadores de canciones si usas Spotify o Rustify. La letra para videos del navegador viene apagada, porque envía sus títulos a LRCLIB y a Apple.
+Para encontrar letras, videos, portadas y cantantes, Aurora envía datos de la canción a LRCLIB y a Apple, y a Deezer si Dueto está encendido. Apple también recibe lo que buscas en la biblioteca, o Spotify si tocas desde él, y Spotify recibe identificadores de canciones si usas Spotify o Rustify. Dos opciones para el navegador vienen apagadas porque envían títulos: la letra para videos (a LRCLIB y a Apple) y comprobar si algo es una canción publicada (a Apple y a Deezer).
 
 **Nunca compartas la carpeta `datos`: guarda tus sesiones iniciadas.** Está junto a la app, o en `%LOCALAPPDATA%\Aurora` si ahí no se puede escribir.
 
@@ -79,7 +83,7 @@ Las [notas de desarrollo](docs/DEVELOPMENT.md), en inglés, explican cómo está
 
 ## Conviene saber
 
-Usas cada servicio de música con tu propia cuenta y según sus normas. Dos funciones pueden dejar de servir o no estar permitidas por el servicio: tocar YouTube Music en una ventana aparte de Brave con su bloqueo de anuncios (se apaga en **Plataformas**), y leer la canción que sigue en el reproductor web de Spotify.
+Usas cada servicio de música con tu propia cuenta y según sus normas. Dos funciones pueden dejar de servir o no estar permitidas por el servicio: tocar YouTube Music en una ventana aparte de Brave con su bloqueo de anuncios (se apaga en **Plataformas**), y usar el reproductor web de Spotify para leer y poner tus listas.
 
 Aurora no está afiliada a ningún servicio ni artista. Los nombres, portadas, fotos, avances y letras son de sus dueños.
 

@@ -16,6 +16,10 @@ Aurora is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D 
 | `src/Fondo.cs`, `fondo.hlsl` | Backgrounds and video previews |
 | `src/Musica.cs`, `SoloApp.cs`, `Sonido.cs`, `Efectos.cs` | What is playing, per-app audio capture, analysis and effects |
 | `src/Web.cs`, `Spotify.cs`, `Brave.cs`, `Servicio.cs`, `web/` | Music services inside the app |
+| `src/Turno.cs`, `web/pide_spotify.js` | Spotify playlists: search, play song by song, and copy a whole playlist |
+| `src/Menus.cs`, `Traje.cs`, `Fuente.cs` | The two menus that open from the player, their look for each player design, and the service icons |
+| `src/Filtro.cs` | Which apps and browser tabs count as music |
+| `src/Inicio.cs`, `web/cuenta.js` | First-run screens: pick a service, sign in, choose a few songs |
 | `src/Puente.cs`, `extension/` | Browser extension for YouTube Music, and the local bridge it talks to |
 | `src/Hojas.cs` | Settings and library windows |
 | `src/Ensayo.cs`, `Fotos.cs` | Automated runs and test renders |

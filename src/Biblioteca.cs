@@ -18,18 +18,22 @@ namespace Aurora;
 /// Una cancion de la biblioteca. Id = ruta en el disco, o direccion del avance de 30 s, o "oida:" si solo se escucho en otra app.
 public sealed class Pista
 {
-    public string Id { get; set; } = ""; public string Titulo { get; set; } = ""; public string Artista { get; set; } = ""; public string Album { get; set; } = ""; public double Dur { get; set; } public string Foto { get; set; } = ""; public DateTime Cuando { get; set; } public int Veces { get; set; } public string App { get; set; } = "";
+    public string Id { get; set; } = ""; public string Titulo { get; set; } = ""; public string Artista { get; set; } = ""; public string Album { get; set; } = ""; public double Dur { get; set; } public string Foto { get; set; } = ""; public DateTime Cuando { get; set; } public int Veces { get; set; } public string App { get; set; } = ""; public string Sp { get; set; } = ""; /* su identificador en Spotify, si ya se sabe */
     public bool EsLocal => Id.Length > 2 && Id[1] == ':'; public bool EsYt => Id.StartsWith("yt:") || Id.StartsWith("sp:"); /* de una plataforma */ public bool Suena => EsLocal || Id.StartsWith("http"); public string Clave => Artista + "\n" + Titulo;
 }
-public sealed class Lista { public string Nombre { get; set; } = ""; public List<Pista> P { get; set; } = new(); }
+/// De = la lista de Spotify de la que se copio (playlist/ID). Tocada = despues de copiarla se le cambio algo, y ya no es igual.
+public sealed class Lista { public string Nombre { get; set; } = ""; public List<Pista> P { get; set; } = new(); public string De { get; set; } = ""; public string Foto { get; set; } = ""; public string Autor { get; set; } = ""; public DateTime Copiada { get; set; } public bool Tocada { get; set; } }
 
 /// Tu musica: carpetas, listas, me gusta, lo escuchado, y la busqueda. Todo queda en datos\biblioteca.json.
 public sealed class Biblioteca
 {
-    public sealed class Todo { public List<string> Carpetas { get; set; } = new(); public List<Pista> Local { get; set; } = new(); public List<Pista> Gustan { get; set; } = new(); public List<Pista> Oidas { get; set; } = new(); public List<Lista> Listas { get; set; } = new(); }
+    public sealed class Todo { public List<string> Carpetas { get; set; } = new(); public List<Pista> Local { get; set; } = new(); public List<Pista> Gustan { get; set; } = new(); public List<Pista> Oidas { get; set; } = new(); public List<Lista> Listas { get; set; } = new(); public List<Pista> Apartadas { get; set; } = new(); /* lo que se colo sin ser musica */ public int Repaso { get; set; } }
     public readonly object K = new(); public Todo T = new(); readonly Timer guarda; static string Ruta => Path.Combine(Ajustes.Carpeta, "biblioteca.json"); public volatile string Estado = ""; public volatile int Version; string oyendo; double cuenta;
     static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(9) }; static readonly string[] Ext = { ".mp3", ".m4a", ".flac", ".wav", ".wma", ".aac" };
-    public Biblioteca() { try { T = JsonSerializer.Deserialize<Todo>(File.ReadAllText(Ruta)) ?? new(); } catch (FileNotFoundException) { } catch (DirectoryNotFoundException) { } catch (Exception e) { Diario.Apuntar("biblioteca", e); try { File.Copy(Ruta, Ruta + ".danada", true); } catch { } } guarda = new Timer(_ => Guardar()); }
+    public Biblioteca() { try { T = JsonSerializer.Deserialize<Todo>(File.ReadAllText(Ruta)) ?? new(); } catch (FileNotFoundException) { } catch (DirectoryNotFoundException) { } catch (Exception e) { Diario.Apuntar("biblioteca", e); try { File.Copy(Ruta, Ruta + ".danada", true); } catch { } } guarda = new Timer(_ => Guardar()); T.Apartadas ??= new(); if (T.Repaso < 1) { T.Repaso = 1; var fu = T.Oidas.Where(p => Filtro.EsNavegador(p.App) && p.Sp == "" && string.IsNullOrEmpty(p.Album)).ToList(); if (fu.Count > 0) { T.Apartadas.AddRange(fu); T.Oidas.RemoveAll(fu.Contains); Diario.Apuntar($"escuchado: {fu.Count} apartadas, no eran de una app de música"); } Cambio(); } }
+    /// Lo apartado vuelve a su sitio.
+    public void Devolver() { lock (K) { T.Oidas = T.Oidas.Concat(T.Apartadas).OrderByDescending(p => p.Cuando).ToList(); T.Apartadas.Clear(); } Cambio(); }
+    public void Olvidar(Pista p) { lock (K) { T.Oidas.Remove(p); } Cambio(); }
     public void Cambio() { Version++; guarda.Change(700, Timeout.Infinite); }
     public void Guardar() { try { string s; lock (K) s = JsonSerializer.Serialize(T); Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta + ".nueva", s); File.Move(Ruta + ".nueva", Ruta, true); } catch (Exception e) { Diario.Apuntar("biblioteca", e); } }
 
@@ -53,28 +57,45 @@ public sealed class Biblioteca
         if (string.IsNullOrEmpty(foto)) return null; try { byte[] b; if (foto.StartsWith("http")) b = await web.GetByteArrayAsync(foto); else if (foto.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)) b = await File.ReadAllBytesAsync(foto); else { using var g = TagLib.File.Create(foto); if (g.Tag.Pictures.Length == 0) return null; b = g.Tag.Pictures[0].Data.Data; } using var ms = new MemoryStream(b); using var i = new Bitmap(ms); int m = Math.Min(i.Width, i.Height); var r = new Bitmap(lado, lado); using (var g = Graphics.FromImage(r)) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(i, new Rectangle(0, 0, lado, lado), new Rectangle((i.Width - m) / 2, (i.Height - m) / 2, m, m), GraphicsUnit.Pixel); } return r; } /* las de video vienen apaisadas: se toma el centro */ catch { return null; }
     }
 
+    public List<Pista> Locales(string q) { string k = Clip.Llano(q); if (k == "") return new(); lock (K) return T.Local.Where(p => Clip.Llano(p.Titulo + p.Artista + p.Album).Contains(k)).Take(40).ToList(); }
     public async Task<List<Pista>> Buscar(string q, bool artista = false)
     {
-        string k = Clip.Llano(q); List<Pista> r; lock (K) r = T.Local.Where(p => Clip.Llano(p.Titulo + p.Artista + p.Album).Contains(k)).Take(40).ToList();
-        try
-        {
-            var j = JsonDocument.Parse(await web.GetStringAsync($"https://itunes.apple.com/search?entity=song&limit=40{(artista ? "&attribute=artistTerm" : "")}&term={Uri.EscapeDataString(q)}")).RootElement.GetProperty("results"); string S(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
-            r.AddRange(j.EnumerateArray().Where(e => S(e, "previewUrl") != "").Select(e => new Pista { Id = S(e, "previewUrl"), Titulo = S(e, "trackName"), Artista = S(e, "artistName"), Album = S(e, "collectionName"), Dur = e.TryGetProperty("trackTimeMillis", out var ms) ? ms.GetDouble() / 1000 : 0, Foto = S(e, "artworkUrl100").Replace("100x100", "300x300") }).DistinctBy(p => Clip.Llano(p.Clave)));
-        }
-        catch (Exception e) { Diario.Apuntar("buscar", e); if (r.Count == 0) Estado = "No se pudo buscar en internet. Revisa la conexión."; } return r;
+        var r = Locales(q); try { r.AddRange(await EnApple(q, artista)); } catch (Exception e) { Diario.Apuntar("buscar", e); if (r.Count == 0) Estado = "No se pudo buscar en internet. Revisa la conexión."; } return r;
+    }
+    /// El catalogo publico de Apple, en el pais que tenga puesto cada Windows.
+    public static async Task<List<Pista>> EnApple(string q, bool artista = false)
+    {
+            string dir = $"https://itunes.apple.com/search?entity=song&limit=40{(artista ? "&attribute=artistTerm" : "")}&term={Uri.EscapeDataString(q)}"; using var re = await web.GetAsync(dir + "&country=" + Clip.Pais); var j = JsonDocument.Parse(re.IsSuccessStatusCode ? await re.Content.ReadAsStringAsync() : await web.GetStringAsync(dir)).RootElement.GetProperty("results"); string S(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+            return j.EnumerateArray().Where(e => S(e, "previewUrl") != "").Select(e => new Pista { Id = S(e, "previewUrl"), Titulo = S(e, "trackName"), Artista = S(e, "artistName"), Album = S(e, "collectionName"), Dur = e.TryGetProperty("trackTimeMillis", out var ms) ? ms.GetDouble() / 1000 : 0, Foto = S(e, "artworkUrl100").Replace("100x100", "300x300") }).DistinctBy(p => Clip.Llano(p.Clave)).ToList();
     }
 
     public bool Gusta(Cancion c) { if (c == null) return false; string k = Clip.Llano(c.Clave); lock (K) return T.Gustan.Any(p => Clip.Llano(p.Clave) == k); }
     public void Gustar(Pista p) { string k = Clip.Llano(p.Clave); lock (K) { int i = T.Gustan.FindIndex(x => Clip.Llano(x.Clave) == k); if (i >= 0) T.Gustan.RemoveAt(i); else T.Gustan.Insert(0, Copia(p)); } Cambio(); }
-    public Pista De(Cancion c) { string k = Clip.Llano(c.Clave); lock (K) return T.Local.Concat(T.Gustan).FirstOrDefault(p => p.Suena && Clip.Llano(p.Clave) == k) ?? new Pista { Id = "oida:" + k, Titulo = c.Titulo, Artista = c.Artista, Dur = c.Duracion, App = c.App, Foto = c.Foto ?? "", Cuando = DateTime.Now }; }
-    static Pista Copia(Pista p) => new() { Id = p.Id, Titulo = p.Titulo, Artista = p.Artista, Album = p.Album, Dur = p.Dur, Foto = p.Foto, App = p.App, Cuando = DateTime.Now };
-    public void Agregar(string lista, Pista p) { lock (K) { var l = T.Listas.FirstOrDefault(x => x.Nombre == lista); if (l == null) T.Listas.Add(l = new Lista { Nombre = lista }); if (!l.P.Any(x => x.Id == p.Id)) l.P.Add(Copia(p)); } Cambio(); }
+    public Func<Cancion, string> EnSpotify = _ => ""; /* el identificador de la que suena, cuando suena en la pagina de Spotify */
+    public Pista De(Cancion c) { string k = Clip.Llano(c.Clave); lock (K) return T.Local.Concat(T.Gustan).FirstOrDefault(p => p.EsLocal && Clip.Llano(p.Clave) == k) ?? new Pista { Id = "oida:" + k, Sp = EnSpotify(c), Titulo = c.Titulo, Artista = c.Artista, Dur = c.Duracion, App = c.App, Foto = c.Foto ?? "", Cuando = DateTime.Now }; }
+    static Pista Copia(Pista p) => new() { Id = p.Id, Titulo = p.Titulo, Artista = p.Artista, Album = p.Album, Dur = p.Dur, Foto = p.Foto, App = p.App, Sp = p.Sp, Cuando = DateTime.Now };
+    public static bool Esta(Lista l, Pista p) { string k = Clip.Llano(p.Clave); return l.P.Any(x => x.Id == p.Id || k != "" && Clip.Llano(x.Clave) == k); }
+    /// Falso si ya estaba.
+    public bool Agregar(Lista l, Pista p) { lock (K) { if (Esta(l, p)) return false; l.P.Add(Copia(p)); l.Tocada = l.De != ""; } Cambio(); return true; }
+    public void Quitar(Lista l, Pista p) { lock (K) { int i = l.P.IndexOf(p); if (i < 0) i = l.P.FindIndex(x => x.Id == p.Id); if (i < 0) return; l.P.RemoveAt(i); l.Tocada = l.De != ""; } Cambio(); }
+    /// Una lista con ese nombre, o la que ya habia.
+    public Lista Nueva(string nombre) { nombre = nombre.Trim(); Lista l; lock (K) { l = T.Listas.FirstOrDefault(x => string.Equals(x.Nombre, nombre, StringComparison.CurrentCultureIgnoreCase)); if (l == null) T.Listas.Add(l = new Lista { Nombre = nombre }); } Cambio(); return l; }
+    /// La copia de una lista de Spotify: mismo nombre, misma portada, mismas canciones y en el mismo orden. Si ya se habia copiado, se pone al dia.
+    public Lista Copiar(string de, SpotifyWeb.Leida x)
+    {
+        Lista l; lock (K)
+        {
+            l = T.Listas.FirstOrDefault(q => q.De == de); if (l == null) { string n = x.Nombre == "" ? "Lista de Spotify" : x.Nombre, m = n; for (int i = 2; T.Listas.Any(q => q.Nombre == m); i++) m = n + " (" + i + ")"; T.Listas.Add(l = new Lista { Nombre = m, De = de }); }
+            l.P = x.P.ToList(); l.Foto = x.Foto; l.Autor = x.De; l.Copiada = DateTime.Now; l.Tocada = false;
+        }
+        Cambio(); return l;
+    }
 
     /// Cuenta como escuchada tras 20 s de sonar de verdad.
     public void Oir(Cancion c, double dt)
     {
         if (c == null || !c.Sonando || c.Artista == "") return; if (oyendo != c.Clave) { oyendo = c.Clave; cuenta = 0; } if (cuenta < 0) return; cuenta += dt; if (cuenta < 20) return; cuenta = -1; var p = De(c); string k = Clip.Llano(p.Clave);
-        lock (K) { var x = T.Oidas.FirstOrDefault(o => Clip.Llano(o.Clave) == k); if (x != null) { T.Oidas.Remove(x); if (string.IsNullOrEmpty(x.Foto)) x.Foto = p.Foto; } else x = Copia(p); x.Veces++; x.Cuando = DateTime.Now; T.Oidas.Insert(0, x); if (T.Oidas.Count > 500) T.Oidas.RemoveRange(500, T.Oidas.Count - 500); } Cambio();
+        lock (K) { var x = T.Oidas.FirstOrDefault(o => Clip.Llano(o.Clave) == k); if (x != null) { T.Oidas.Remove(x); if (string.IsNullOrEmpty(x.Foto)) x.Foto = p.Foto; if (x.Sp == "") x.Sp = p.Sp; } else x = Copia(p); x.Veces++; x.Cuando = DateTime.Now; T.Oidas.Insert(0, x); if (T.Oidas.Count > 500) T.Oidas.RemoveRange(500, T.Oidas.Count - 500); } Cambio();
     }
 }
 

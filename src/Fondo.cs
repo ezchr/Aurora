@@ -61,13 +61,15 @@ public static class Clip
     static string Base(string s) { string b = Llano(Regex.Replace(s, @"[\(\[].*?[\)\]]|\s-\s.*$|\b(feat|ft)\b.*$", "", RegexOptions.IgnoreCase)); return b == "" ? Llano(s) : b; }
     static bool Vivo(string s) => Regex.IsMatch(s, @"\b(live|en vivo|en directo|lyric|letra|visuali[sz]er|behind|detr[aá]s)\b", RegexOptions.IgnoreCase);
 
+    /// El pais que tiene puesto el Windows de quien usa la app.
+    public static string Pais { get { try { string p = System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName; return p.Length == 2 && char.IsLetter(p[0]) ? p : "US"; } catch (ArgumentException) { return "US"; } } }
     /// Todos los videos de un artista: una sola pregunta por artista, que vale para todas sus canciones durante un mes.
     static async Task<List<Uno>> De(string artista)
     {
         string a = Llano(artista); lock (k) if (T.Artistas.TryGetValue(a, out var l) && (DateTime.UtcNow - l.Dia).TotalDays < (l.V.Count > 0 ? 30 : 5)) return l.V; await turno.WaitAsync();
         try
         {
-            lock (k) if (T.Artistas.TryGetValue(a, out var l) && (DateTime.UtcNow - l.Dia).TotalMinutes < 5) return l.V; string pais = "US"; try { pais = System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName; if (pais.Length != 2 || !char.IsLetter(pais[0])) pais = "US"; } catch { }
+            lock (k) if (T.Artistas.TryGetValue(a, out var l) && (DateTime.UtcNow - l.Dia).TotalMinutes < 5) return l.V; string pais = Pais;
             var v = new List<Uno>(); foreach (string p in pais == "US" ? new[] { "US" } : new[] { pais, "US" })
             {
                 using var r = await web.GetAsync($"https://itunes.apple.com/search?entity=musicVideo&attribute=artistTerm&limit=200&country={p}&term={Uri.EscapeDataString(artista)}"); if (r.StatusCode == System.Net.HttpStatusCode.BadRequest) continue; r.EnsureSuccessStatusCode(); string S(JsonElement e, string n) => e.TryGetProperty(n, out var x) && x.ValueKind == JsonValueKind.String ? x.GetString() : "";

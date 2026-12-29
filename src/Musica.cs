@@ -27,7 +27,7 @@ public sealed class Cancion
 public sealed class Musica : IDisposable
 {
     public volatile Cancion Actual; public volatile Letra Letra; public event Action Cambio; readonly CancellationTokenSource fin = new(); GlobalSystemMediaTransportControlsSession ses; readonly Ajustes aj; int serie; string buscada; readonly Dictionary<string, DateTime> empezo = new();
-    public Web Web; public Func<bool> PropioSuena; bool enWeb; string fotoDe = "", fotoPide = ""; Bitmap fotoB; readonly SemaphoreSlim ya = new(0, 1); public void Despertar() { try { ya.Release(); } catch (SemaphoreFullException) { } }
+    public Web Web; public Filtro Filtro; public Func<bool> PropioSuena; bool enWeb; string fotoDe = "", fotoPide = ""; Bitmap fotoB; readonly SemaphoreSlim ya = new(0, 1); public void Despertar() { try { ya.Release(); } catch (SemaphoreFullException) { } }
     public Musica(Ajustes aj) { this.aj = aj; Task.Run(Bucle); }
 
     async Task Bucle()
@@ -45,17 +45,18 @@ public sealed class Musica : IDisposable
     {
         if (Environment.GetEnvironmentVariable("AURORA_FINGE") is { Length: > 0 } fin) { if (fin[0] == '@') try { fin = File.ReadAllText(fin[1..]).Trim(); } catch (IOException) { return; } var tr = fin.Split('|'); string ti = tr.Length > 2 ? tr[2] : "prueba"; bool otra = Actual?.Titulo != ti; if (otra) _ = Task.Delay(30).ContinueWith(_ => Cambio?.Invoke()); Actual = new Cancion { App = tr[0], Proceso = tr[0], Titulo = ti, Artista = tr.Length > 1 ? tr[1] : "", Sonando = true, Duracion = 200, Pos = otra ? double.Parse(Environment.GetEnvironmentVariable("AURORA_DESDE") ?? "0") : Actual.Ahora, Serie = otra ? ++serie : Actual.Serie }; if (otra && aj.Fondo == 4) { var f0 = Actual; _ = Task.Run(async () => { var l0 = await Letra.Buscar(f0.Artista, f0.Titulo, 0); Letra = l0; }); } return; } // solo pruebas
         GlobalSystemMediaTransportControlsSession mejor = null; GlobalSystemMediaTransportControlsSessionMediaProperties prop = null; int nota = -1; DateTime desde = default; bool solo = Environment.GetEnvironmentVariable("AURORA_SOLO_PROPIA") == "1";
-        foreach (var s in m.GetSessions())
+        if (Environment.GetEnvironmentVariable("AURORA_SORDA") != "1") foreach (var s in m.GetSessions())
         {
             try
             {
                 var p = await s.TryGetMediaPropertiesAsync(); if (string.IsNullOrWhiteSpace(p.Title) || solo && Nombre(s.SourceAppUserModelId) != "Aurora" || Web is { Ahora: not null } && Nombre(s.SourceAppUserModelId) == "Aurora" && (Web.EsMia(p.Title) || PropioSuena?.Invoke() == false)) continue; /* esa somos nosotros mismos */
-                string id = s.SourceAppUserModelId; bool to = s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; if (!to) empezo.Remove(id); else if (!empezo.ContainsKey(id)) empezo[id] = DateTime.UtcNow; empezo.TryGetValue(id, out var em); // a igualdad, la ultima que empezo a sonar
+                string id = s.SourceAppUserModelId; if (Filtro != null && !Filtro.Vale(id, Nombre(id), p.Title, p.Artist ?? "", p.AlbumTitle ?? "", p.PlaybackType == Windows.Media.MediaPlaybackType.Video, s.GetTimelineProperties().EndTime.TotalSeconds)) { empezo.Remove(id); continue; } bool to = s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; if (!to) empezo.Remove(id); else if (!empezo.ContainsKey(id)) empezo[id] = DateTime.UtcNow; empezo.TryGetValue(id, out var em); // a igualdad, la ultima que empezo a sonar
                 int n = (s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? 8 : 0) + (string.IsNullOrEmpty(p.Artist) ? 0 : 2) + (p.Thumbnail != null ? 1 : 0);
                 if (n > nota || n == nota && em > desde) { nota = n; desde = em; mejor = s; prop = p; }
             }
             catch { } // una app que se cierra a mitad de la pregunta
         }
+        if (Web?.Puesto != null && nota < 8) { mejor = null; nota = -1; } // con una plataforma elegida, lo que otra app tenga en pausa no pinta nada
         if (Web?.Ahora is { } w && Web.Puesto is { } si && ((w.Toca ? 8 : 0) + (w.Artista == "" ? 0 : 2) + 1 is var nw) && (nw > nota || nw == nota && (w.Empezo > desde || !w.Toca))) { DeWeb(w, si); return; }
         enWeb = false; ses = mejor; if (mejor == null) { Actual = null; Letra = null; buscada = null; return; }
         var t = mejor.GetTimelineProperties(); var (tit, art, ded) = Limpiar(prop.Title, prop.Artist); var ant = Actual;
@@ -89,9 +90,10 @@ public sealed class Musica : IDisposable
         var p = Regex.Split(t, @"\s+[-–—]\s+"); return p.Length == 2 ? (p[1].Trim(), p[0].Trim(), true) : (t, "", true);
     }
 
+    static readonly bool Ensayo_ = Environment.GetEnvironmentVariable("AURORA_CALLADA") == "1"; // un ensayo no puede tocar lo que el usuario esta oyendo en otra app
     public async void Mandar(string que, double x = 0)
     {
-        if (enWeb) { Web.Mandar(que == "sigue" ? "sig" : que, x); return; } var s = ses; if (s == null) return;
+        if (enWeb) { Web.Mandar(que == "sigue" ? "sig" : que, x); return; } var s = ses; if (s == null) return; if (Ensayo_) { Diario.Apuntar("ensayo: «" + que + "» no se manda a otra app"); return; }
         try
         {
             if (que == "pausa") await s.TryTogglePlayPauseAsync(); else if (que is "sig" or "sigue") await s.TrySkipNextAsync(); else if (que == "antes") { if (Actual is { Ahora: > 2.5 }) { await s.TryChangePlaybackPositionAsync(0); for (int i = 0; i < 14; i++) { await Task.Delay(90); if (s.GetTimelineProperties().Position.TotalSeconds < 2) break; } } await s.TrySkipPreviousAsync(); } /* desde el principio, casi todas las apps van a la anterior y no reinician esta */ else if (que == "ant") await s.TrySkipPreviousAsync();

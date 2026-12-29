@@ -18,7 +18,14 @@ namespace Aurora;
 public sealed class Dibujo : IDisposable
 {
     public readonly ID2D1DeviceContext Dc; readonly ID2D1Factory1 fab; readonly ID2D1Device dev; readonly IDWriteFactory5 dw; readonly IDWriteFontCollection propias; readonly ID2D1SolidColorBrush b; readonly Dictionary<(int, int, int), IDWriteTextFormat> formatos = new(); readonly Dictionary<(string, int, int, int, int, int), IDWriteTextLayout> cajas = new();
-    IDWriteTextLayout Caja(string s, float w, float h, float tam, int peso, int ali) { var k = (s, (int)w, (int)h, (int)(tam * 4), peso, ali); if (cajas.TryGetValue(k, out var l)) return l; if (cajas.Count > 160) { foreach (var v in cajas.Values) v.Dispose(); cajas.Clear(); } return cajas[k] = dw.CreateTextLayout(s, Formato(tam, peso, ali), w, h); }
+    /// La letra de un traje: se usa en los titulos, o en todo, mientras este puesta.
+    string letra; float letraK = 1; bool letraTodo, letraMayus; readonly Dictionary<(string, int, int, int, int, string), IDWriteTextLayout> trajes = new(); readonly Dictionary<(int, int, string), IDWriteTextFormat> formatosT = new(); public void Vestir(string fuente = null, float k = 1, bool todo = false, bool mayus = false) { letra = fuente; letraK = k; letraTodo = todo; letraMayus = mayus; }
+    IDWriteTextLayout Trajeada(string s, float w, float h, float tam, int ali)
+    {
+        if (letraMayus) s = s.ToUpper(System.Globalization.CultureInfo.CurrentCulture); tam *= letraK; var k = (s, (int)w, (int)h, (int)(tam * 4), ali, letra); if (trajes.TryGetValue(k, out var l)) return l; if (trajes.Count > 160) { foreach (var v in trajes.Values) v.Dispose(); trajes.Clear(); }
+        var kf = ((int)(tam * 4), ali, letra); if (!formatosT.TryGetValue(kf, out var f)) { bool mia = propias != null && propias.FindFamilyName(letra, out _); f = dw.CreateTextFormat(letra, mia ? propias : null, FontWeight.Normal, Vortice.DirectWrite.FontStyle.Normal, FontStretch.Normal, tam, "es"); f.WordWrapping = WordWrapping.NoWrap; f.ParagraphAlignment = ParagraphAlignment.Center; f.TextAlignment = ali == 0 ? TextAlignment.Leading : ali == 1 ? TextAlignment.Center : TextAlignment.Trailing; f.SetTrimming(new Trimming { Granularity = TrimmingGranularity.Character }, dw.CreateEllipsisTrimmingSign(f)); formatosT[kf] = f; } return trajes[k] = dw.CreateTextLayout(s, f, w, h);
+    }
+    IDWriteTextLayout Caja(string s, float w, float h, float tam, int peso, int ali) { if (letra != null && (letraTodo || peso >= 600)) return Trajeada(s, w, h, tam, ali); var k = (s, (int)w, (int)h, (int)(tam * 4), peso, ali); if (cajas.TryGetValue(k, out var l)) return l; if (cajas.Count > 160) { foreach (var v in cajas.Values) v.Dispose(); cajas.Clear(); } return cajas[k] = dw.CreateTextLayout(s, Formato(tam, peso, ali), w, h); }
     public Dibujo(ID3D11Device d3d)
     {
         fab = D2D1.D2D1CreateFactory<ID2D1Factory1>(Vortice.Direct2D1.FactoryType.MultiThreaded); using var dx = d3d.QueryInterface<IDXGIDevice>(); dev = fab.CreateDevice(dx); Dc = dev.CreateDeviceContext(DeviceContextOptions.None);
@@ -95,5 +102,5 @@ public sealed class Dibujo : IDisposable
         }
         return Subir(h);
     }
-    public void Dispose() { foreach (var v in cajas.Values) v.Dispose(); foreach (var v in capas.Values) v.Dispose(); propias?.Dispose(); redonda?.Dispose(); foreach (var f in formatos.Values) f.Dispose(); b.Dispose(); Dc.Dispose(); dev.Dispose(); dw.Dispose(); fab.Dispose(); }
+    public void Dispose() { foreach (var v in cajas.Values) v.Dispose(); foreach (var v in capas.Values) v.Dispose(); foreach (var v in trajes.Values) v.Dispose(); foreach (var f in formatosT.Values) f.Dispose(); propias?.Dispose(); redonda?.Dispose(); foreach (var f in formatos.Values) f.Dispose(); b.Dispose(); Dc.Dispose(); dev.Dispose(); dw.Dispose(); fab.Dispose(); }
 }

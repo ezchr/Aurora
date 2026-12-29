@@ -85,13 +85,14 @@ public sealed class VentanaHoja : Form
     public readonly Hoja P; public readonly nint Asa; public float Esc { get; } public volatile bool Abierta;
     public VentanaHoja(Hoja p, Icon ico, int lejos)
     {
-        P = p; Text = p.Titulo; Icon = ico; ShowInTaskbar = lejos == 0; FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; KeyPreview = true; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque, true); var a = Screen.PrimaryScreen.WorkingArea;
+        P = p; Text = p.Titulo; Icon = ico; bool suelta = p.Menu; ShowInTaskbar = lejos == 0 && !suelta; FormBorderStyle = suelta ? FormBorderStyle.None : FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; KeyPreview = true; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.Opaque, true); var a = Screen.PrimaryScreen.WorkingArea;
         Asa = Handle; int si = 1; Win.DwmSetWindowAttribute(Asa, 20, ref si, 4); float e = DeviceDpi / 96f; Esc = Math.Min(e, (a.Height - 48f) / p.Al); ClientSize = new Size((int)(p.An * Esc), (int)(p.Al * Esc)); Location = p is Panel ? new Point(a.Right - Width - 24 + lejos, Math.Max(a.Top, a.Bottom - Height - 24)) : new Point(a.Left + (a.Width - Width) / 2 + lejos, a.Top + Math.Max(0, (a.Height - Height) / 2));
+        if (suelta) { int re = 1, nada = unchecked((int)0xFFFFFFFE); Win.DwmSetWindowAttribute(Asa, 33, ref re, 4); Win.DwmSetWindowAttribute(Asa, 34, ref nada, 4); if (!Win.SinFoco && !p.Fija) Deactivate += (_, _) => P.Recoge(); } // sale del reproductor como un menu: al pulsar fuera, se cierra
         if (lejos > 0) { MinimizeBox = false; } VisibleChanged += (_, _) => Abierta = Visible && WindowState != FormWindowState.Minimized; Resize += (_, _) => Abierta = Visible && WindowState != FormWindowState.Minimized;
     }
     protected override bool ShowWithoutActivation => Win.SinFoco; public void Abrir() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; if (Left < 10000 && !Win.SinFoco) Activate(); }
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x00200000 | (Win.SinFoco ? 0x08000000 : 0); return c; } }
-    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is not (CloseReason.ApplicationExitCall or CloseReason.WindowsShutDown)) { e.Cancel = true; Hide(); } base.OnFormClosing(e); }
     void R(MouseEventArgs e) => P.Vivo = new(e.X / Esc, e.Y / Esc);
     protected override void OnMouseMove(MouseEventArgs e) => R(e);
     protected override void OnMouseDown(MouseEventArgs e) { R(e); if (e.Button == MouseButtons.Left) { P.Abajo = true; P.Clics.Enqueue(new(e.X / Esc, e.Y / Esc)); Capture = true; } }
@@ -111,7 +112,7 @@ public sealed class Telon : Form
     protected override void OnPaintBackground(PaintEventArgs e) { }
     protected override bool ProcessCmdKey(ref Message m, Keys k) { if (k == Keys.Escape) Salir?.Invoke(); else Tecla?.Invoke(k); return true; }
     protected override void OnMouseDoubleClick(MouseEventArgs e) => Salir?.Invoke();
-    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Salir?.Invoke(); } base.OnFormClosing(e); }
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (e.CloseReason is not (CloseReason.ApplicationExitCall or CloseReason.WindowsShutDown)) { e.Cancel = true; Salir?.Invoke(); } base.OnFormClosing(e); }
     /// Con el raton quieto tres segundos, la flecha desaparece.
     public void Mirar(bool puesto, Point p) { if (p != quieto) { quieto = p; movido = DateTime.UtcNow; } bool si = puesto && (DateTime.UtcNow - movido).TotalSeconds > 3; if (si == sinRaton) return; sinRaton = si; if (si) Cursor.Hide(); else Cursor.Show(); }
 }
