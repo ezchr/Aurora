@@ -1,37 +1,50 @@
 # Aureola
 
-Aureola turns your music into light around the edges of your Windows screen. It also adds moving lyrics, a desktop player, live backgrounds and sound effects.
+Lights up the edges of your Windows screen in time with your music, and adds animated lyrics, a desktop player and live backgrounds.
 
-[Español](README.es.md)
+**[Download for Windows](https://github.com/ezchr/Aureola/releases/latest)** · [Español](README.es.md)
 
-![Nine of the moving-lyrics scenes](docs/scenes.jpg)
+![Nine of the animated lyrics scenes](docs/scenes.jpg)
 
-## What it does
+## Features
 
-- **Light:** 28 styles that react to the sound and take their colors from the cover art.
-- **Moving lyrics:** 21 scenes that fill the desktop behind your icons, in the colors of each song.
-- **Duet:** in songs by two or more artists, each singer gets a side, a photo and their own lines. [How Duet works](docs/DUET.md)
-- **Player and clock:** 14 player designs and 7 clocks for your desktop. In a lyrics scene, the player moves to the corner by itself.
-- **Background:** music video previews, animated cover art, your own video or lyrics. One shortcut brings it in front of everything.
-- **Music:** follow whatever app is playing, or play YouTube Music, Spotify, SoundCloud, Apple Music, Deezer or your own files inside Aureola.
-- **Sound:** equalizer and effects for any music app.
+- **Edge light:** 28 styles that react to the sound, on one or all monitors. Colors come from the cover art or 6 palettes.
+- **Animated lyrics:** 21 full-screen scenes behind your desktop icons, in each song's colors.
+- **Duet:** gives each singer their own side, photo and lines. [How it works](docs/DUET.md)
+- **Synced lyrics:** 38 styles, on the desktop or on top of your windows, with timing adjustment per song.
+- **Backgrounds:** music video previews, moving cover art or your own video. Can also be shown in front of everything.
+- **Player and clock:** 14 players and 7 clocks for your desktop, with volume and the previous and next songs.
+- **Stickers:** turn any image into a desktop sticker that dances to the music. The background is removed on your PC.
+- **Sound:** 10-band equalizer, 18 presets and effects such as bass, reverb, 8D, lo-fi, pitch and vocal removal, for whichever app is playing.
+- **Library:** search, playlists, likes, history and most played.
+- **Extras:** hide Aureola from screenshots and recordings, turn the light off in full screen, start with Windows.
 
-![Some of the light styles](docs/lights.jpg)
+![Sixteen of the light styles](docs/lights.jpg)
 
-The buttons are in Spanish for now. The **Guía** tab has a guide in English.
+## Music sources
+
+Aureola follows most music apps and browsers. It can also play music itself:
+
+- **Your files:** MP3, M4A, FLAC, WAV, WMA and AAC, with speed control.
+- **YouTube Music:** search and playlists inside Aureola. An optional browser extension connects the one open in your browser.
+- **Spotify, SoundCloud, Apple Music and Deezer:** through their own web players.
+- **Spotify Premium:** search, playlists and queue inside Aureola, using your own Spotify Client ID. Lyrics and video are off in this mode.
 
 ## Install
 
-1. Download `Aureola-1.0.0-win-x64.zip` from the Releases page.
-2. Unzip it into a folder you can write to, such as Documents.
-3. Open `Open Aureola.cmd`. Aureola appears next to the Windows clock.
+1. Download the zip from [Releases](https://github.com/ezchr/Aureola/releases/latest) and unzip it.
+2. Open `Open Aureola.cmd`. Aureola appears next to the Windows clock.
 
-The app isn't code-signed, so Windows may warn you the first time. Choose **More info**, then **Run anyway**. You can check the download against the SHA-256 on the release.
+The app isn't code-signed. If Windows warns you, choose **More info**, then **Run anyway**.
 
-**You need:**
-- Windows 10 version 2004 or later, or Windows 11, 64-bit, with a DirectX 11 graphics card.
-- [Visual C++ for Windows](https://aka.ms/vs/17/release/vc_redist.x64.exe) for Duet and sticker cutouts. Most PCs already have it.
-- [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) to play music services inside Aureola. Windows 11 includes it.
+**Requires** 64-bit Windows 10 (2004 or later) or 11, and a DirectX 11 graphics card. You may also need:
+
+- [Visual C++](https://aka.ms/vs/17/release/vc_redist.x64.exe) for Duet and sticker cutouts
+- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) to play music services (included in Windows 11)
+
+The buttons are in Spanish; the **Guía** tab has a full guide in English.
+
+<img src="docs/settings.png" width="420" alt="Settings window, showing the lyrics scenes">
 
 ## Shortcuts
 
@@ -41,45 +54,35 @@ The app isn't code-signed, so Windows may warn you the first time. Choose **More
 | Ctrl + Alt + B | Library |
 | Ctrl + Alt + L | Light on or off |
 | Ctrl + Alt + K | Lyrics on or off |
-| Ctrl + Alt + F | Bring the background to the front, or put it back |
+| Ctrl + Alt + F | Background in front, or back |
 
 ## Privacy
 
-Aureola has no account, no ads and no analytics. Settings, sign-ins and downloads stay in the `datos` folder next to the app. If that folder can't be written to, they go to `%LOCALAPPDATA%\Aureola`. **Don't share or commit `datos`: it holds your sign-in sessions.**
+No Aureola account, ads or analytics. Sound is analyzed on your PC and never uploaded, and the microphone is never used.
 
-| Service | What it gets | Why |
-|---|---|---|
-| LRCLIB | Artist, title and length | Lyrics |
-| Apple's iTunes Search | Artist, title and what you type in the search box | Video previews, cover art and search |
-| Deezer | Artist and title, only with Duet on | Singers, photos and voice samples |
-| Spotify | Track IDs, with Spotify or Rustify | Name and cover of the next song |
+To find lyrics, videos, covers and singers, Aureola sends song details to LRCLIB and Apple, and to Deezer when Duet is on. Apple also gets your library searches, and Spotify gets track IDs when you use Spotify or Rustify. Lyrics for browser videos are off by default, because they send video titles to LRCLIB and Apple.
 
-Sound is analyzed on your PC and never uploaded. Aureola doesn't use the microphone.
+**Never share the `datos` folder: it holds your sign-in sessions.** It's next to the app, or in `%LOCALAPPDATA%\Aureola` if that location is read-only.
 
-## Build it yourself
+## Build
 
-You need the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on Windows.
+Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```powershell
-git clone <this repository>
+git clone https://github.com/ezchr/Aureola.git
 cd Aureola
-.\build.ps1            # builds app\Aureola.exe
-.\build.ps1 -Release   # makes the zip that runs on any PC, in release\
+.\build.ps1            # app\Aureola.exe
+.\build.ps1 -Release   # zip that runs on any PC, in release\
 ```
 
-If PowerShell blocks the script, run `powershell -ExecutionPolicy Bypass -File build.ps1`.
+See the [development notes](docs/DEVELOPMENT.md) for how the code is organized.
 
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how the code is organized. Names and comments in the code are in Spanish.
+## Good to know
 
-## Before you use the music services
+You use each music service with your own account and under its terms. Two features may stop working or not be allowed by the service: playing YouTube Music in a separate Brave window with its ad blocking (you can turn this off in **Plataformas**), and reading the next song from Spotify's web player.
 
-Each service has its own terms, and you use it with your own account. Two features rely on things that could stop working or that a service may not allow:
-
-- YouTube Music can open in a separate Brave window, which uses Brave's built-in ad blocking. You can turn this off in Library, **Plataformas**.
-- With Spotify's web player, Aureola finds the next song by reading the data the page itself receives.
-
-Aureola is not affiliated with or endorsed by any of the services or artists it shows. Names, covers, photos, previews and lyrics belong to their owners.
+Aureola isn't affiliated with any service or artist shown. Names, covers, photos, previews and lyrics belong to their owners.
 
 ## License
 
-[MIT](LICENSE). Libraries, models and fonts keep their own licenses: see [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE). Libraries, models and fonts keep [their own licenses](THIRD_PARTY.md).
