@@ -9,10 +9,10 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace Aureola;
+namespace Aurora;
 
-/// Un Brave aparte, solo para la musica de Aureola: con su propia carpeta y su propia sesion. El Brave de siempre, sus pestanas y su cuenta no se tocan.
-/// El bloqueo de anuncios es el que Brave trae de fabrica. Si Aureola se cierra, aunque sea de golpe, este Brave se cierra con ella.
+/// Un Brave aparte, solo para la musica de Aurora: con su propia carpeta y su propia sesion. El Brave de siempre, sus pestanas y su cuenta no se tocan.
+/// El bloqueo de anuncios es el que Brave trae de fabrica. Si Aurora se cierra, aunque sea de golpe, este Brave se cierra con ella.
 public sealed class Brave : IDisposable
 {
     delegate bool Mira(nint h, nint l); [DllImport("user32.dll")] static extern bool EnumWindows(Mira f, nint l); [DllImport("user32.dll")] static extern bool IsWindowVisible(nint h); [DllImport("user32.dll")] static extern bool IsIconic(nint h); [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint h); [DllImport("user32.dll")] static extern bool SetWindowPos(nint h, nint tras, int x, int y, int w, int al, uint f);
@@ -29,7 +29,7 @@ public sealed class Brave : IDisposable
     {
         this.lejos = lejos; Preparar(); var si = new ProcessStartInfo(Ruta) { UseShellExecute = false };
         foreach (var a in new[] { "--user-data-dir=" + Carpeta, "--app=" + url, "--load-extension=" + Extension, "--no-first-run", "--no-default-browser-check", "--hide-crash-restore-bubble", "--autoplay-policy=no-user-gesture-required", "--disable-features=DisableLoadExtensionCommandLineSwitch,HardwareMediaKeyHandling,CalculateNativeWinOcclusion", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--window-position=-30000,-30000", "--window-size=1180,780" }) si.ArgumentList.Add(a); if (muda) si.ArgumentList.Add("--mute-audio");
-        p = Process.Start(si); trabajo = CreateJobObjectW(0, null); var l = new Limite { Que = 0x2000 }; if (!SetInformationJobObject(trabajo, 9, ref l, Marshal.SizeOf<Limite>()) || !AssignProcessToJobObject(trabajo, p.Handle)) Diario.Apuntar("brave: no se pudo atar a Aureola"); p.EnableRaisingEvents = true; p.Exited += (_, _) => { if (!cerrando) Salio?.Invoke(); };
+        p = Process.Start(si); trabajo = CreateJobObjectW(0, null); var l = new Limite { Que = 0x2000 }; if (!SetInformationJobObject(trabajo, 9, ref l, Marshal.SizeOf<Limite>()) || !AssignProcessToJobObject(trabajo, p.Handle)) Diario.Apuntar("brave: no se pudo atar a Aurora"); p.EnableRaisingEvents = true; p.Exited += (_, _) => { if (!cerrando) Salio?.Invoke(); };
     }
     /// La extension de siempre, mas el adaptador que cuenta que suena y recibe los botones. Solo para este Brave.
     static void Preparar()
@@ -42,7 +42,7 @@ public sealed class Brave : IDisposable
     /// Fuera de la pantalla, sin icono en la barra de tareas ni en Alt+Tab, pero viva.
     void Apartar() { vista = false; Win.ShowWindow(h, 0); Win.SetLong(h, -20, (Win.GetLong(h, -20) | 0x80) & ~0x40000); SetWindowPos(h, 1, -30000, -30000, 1180, 780, 0x10); Win.ShowWindow(h, 4); }
     public void Ensenar() { if (h == 0) return; if (!vista) { Win.ShowWindow(h, 0); Win.SetLong(h, -20, (Win.GetLong(h, -20) | 0x40000) & ~0x80); } var a = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea; if (!vista) { int w = Math.Min(a.Width - 60, 1180), al = Math.Min(a.Height - 60, 780); SetWindowPos(h, 0, a.Left + (a.Width - w) / 2 + lejos, a.Top + (a.Height - al) / 2, w, al, 0x14); } vista = true; Win.ShowWindow(h, IsIconic(h) ? 9 : 5); if (lejos == 0) SetForegroundWindow(h); }
-    /// Al minimizarla se esconde del todo, como las demas ventanas de Aureola.
+    /// Al minimizarla se esconde del todo, como las demas ventanas de Aurora.
     public void Vigilar() { if (vista && h != 0 && IsIconic(h)) Apartar(); }
     public bool Vista => vista; public nint Asa => h;
     public static void Olvidar() { try { if (Directory.Exists(Carpeta)) Directory.Delete(Carpeta, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Diario.Apuntar("olvidar brave", e); } }

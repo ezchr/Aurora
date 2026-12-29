@@ -1,7 +1,7 @@
 // La cola de Spotify, tal como la recibe su propia página: la de ahora, la de antes y las que siguen de verdad, con aleatorio incluido.
 // Solo se miran los mensajes que traen la lista de canciones; ni cuentas ni llaves, y no se cambia nada.
 (() => {
-  if (window.top !== window || window.__aureolaCola) return; const canal = window.chrome?.webview || window.__aureolaCanal; if (!canal) return; window.__aureolaCola = true;
+  if (window.top !== window || window.__auroraCola) return; const canal = window.chrome?.webview || window.__auroraCanal; if (!canal) return; window.__auroraCola = true;
   const corto = (s, n = 300) => String(s ?? '').slice(0, n);
   const una = t => { const m = t.metadata || {}, f = corto(m.image_url || m.image_large_url, 200); return { uri: corto(t.uri, 80), titulo: corto(m.title), artista: corto(m.artist_name), foto: f.startsWith('spotify:image:') ? 'https://i.scdn.co/image/' + f.slice(14) : f }; };
   /** Los mismos filtros que usa la página para enseñar su cola: fuera separadores, escondidas, quitadas y anuncios. */

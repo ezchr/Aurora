@@ -1,4 +1,4 @@
-// El enlace con Aureola, que escucha solo en esta PC (127.0.0.1). Aureola pregunta; aquí se busca y se contesta.
+// El enlace con Aurora, que escucha solo en esta PC (127.0.0.1). Aurora pregunta; aquí se busca y se contesta.
 import { abrir, listasDe, pistasDe, masDe, halladas, todos } from './leer.js';
 import { DENTRO } from './modo.js';
 const PUERTOS = [47831, 47832, 47833], SITIO = 'https://music.youtube.com', LISTAS = 'FEmusic_liked_playlists', CANCIONES = 'EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D';
@@ -7,7 +7,7 @@ let ws = null, turno = 0, latido = 0, ultimo = null, manda = 0; const colas = ne
 const mandarCola = () => { if (colas.has(manda)) enviar(colas.get(manda)); }, corto = (s, n) => String(s || '').slice(0, n);
 
 function conectar() {
-  if (ws && ws.readyState < 2) return; const s = ws = new WebSocket(`ws://127.0.0.1:${PUERTOS[turno % PUERTOS.length]}/aureola`);
+  if (ws && ws.readyState < 2) return; const s = ws = new WebSocket(`ws://127.0.0.1:${PUERTOS[turno % PUERTOS.length]}/aurora`);
   s.onopen = () => { enviar({ t: 'hola', version: chrome.runtime.getManifest().version, interno: DENTRO || !!navigator.userAgentData?.brands?.some(b => /WebView2/.test(b.brand)) }); if (ultimo) enviar(ultimo); mandarCola(); clearInterval(latido); latido = setInterval(() => enviar({ t: 'latido' }), 20000); };
   s.onmessage = e => atender(JSON.parse(e.data)); s.onclose = () => { if (ws !== s) return; ws = null; clearInterval(latido); turno++; if (turno % PUERTOS.length) conectar(); else setTimeout(conectar, 4000); };
 }
@@ -48,7 +48,7 @@ const pedidos = {
   async pausar() { await enPagina('pausar'); return {}; },
   async abrir() { if (await pestana()) return {}; await chrome.tabs.create({ url: SITIO, active: false }); await hastaLista(); return {}; }
 };
-/** En el Brave de Aureola: los botones, y llevar la pestaña a la página de entrar con la cuenta. */
+/** En el Brave de Aurora: los botones, y llevar la pestaña a la página de entrar con la cuenta. */
 async function mando({ que, x }) { const t = await pestana(); if (!t && que !== 'navega') return; if (que === 'navega') { const u = new URL(String(x)); if (u.protocol !== 'https:' || !['music.youtube.com', 'accounts.google.com'].includes(u.host)) return; const l = t ? [t] : await chrome.tabs.query({}); if (l[0]) await chrome.tabs.update(l[0].id, { url: u.href, active: true }); return; } chrome.tabs.sendMessage(t.id, { t: 'mando', que, x }).catch(() => { }); }
 async function atender(m) { if (DENTRO && m?.t === 'mando') { try { await mando(m); } catch { } return; } if (!Object.hasOwn(pedidos, m?.t)) return; try { enviar({ r: m.r, fin: true, ...(await pedidos[m.t](m, x => enviar({ r: m.r, ...x }))) }); } catch (e) { enviar({ r: m.r, fin: true, error: String(e?.message || e) }); } }
 
@@ -61,6 +61,6 @@ chrome.runtime.onMessage.addListener((m, de, responde) => {
 chrome.runtime.onInstalled.addListener(async () => { // las pestañas que ya estaban abiertas también valen, sin recargarlas
   for (const t of await chrome.tabs.query({ url: SITIO + '/*' })) { try { await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['pagina.js'], world: 'MAIN' }); await chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['puente.js'] }); } catch { } } conectar();
 });
-chrome.tabs.onRemoved.addListener(id => colas.delete(id)); chrome.runtime.onStartup.addListener(conectar); chrome.alarms.create('buscar-aureola', { periodInMinutes: 0.5 }); chrome.alarms.onAlarm.addListener(conectar); conectar();
+chrome.tabs.onRemoved.addListener(id => colas.delete(id)); chrome.runtime.onStartup.addListener(conectar); chrome.alarms.create('buscar-aurora', { periodInMinutes: 0.5 }); chrome.alarms.onAlarm.addListener(conectar); conectar();
 /** Si la página se abrió antes que la extensión, le falta el adaptador, y tiene que estar desde el principio: se recarga una vez. */
-if (DENTRO) (async () => { for (let i = 0; i < 40; i++) { const l = await chrome.tabs.query({ url: SITIO + '/*' }); if (l.length) { for (const t of l) { try { const [r] = await chrome.scripting.executeScript({ target: { tabId: t.id }, world: 'MAIN', func: () => !!window.__aureolaWeb }); if (r?.result === false) await chrome.tabs.reload(t.id); } catch { } } return; } await espera(200); } })();
+if (DENTRO) (async () => { for (let i = 0; i < 40; i++) { const l = await chrome.tabs.query({ url: SITIO + '/*' }); if (l.length) { for (const t of l) { try { const [r] = await chrome.scripting.executeScript({ target: { tabId: t.id }, world: 'MAIN', func: () => !!window.__auroraWeb }); if (r?.result === false) await chrome.tabs.reload(t.id); } catch { } } return; } await espera(200); } })();

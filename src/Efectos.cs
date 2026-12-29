@@ -7,7 +7,7 @@ using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Lo que se puede mover en la mesa de sonido. Todo en 0 = el sonido tal cual.
 public sealed class Sonidos
@@ -83,7 +83,7 @@ public sealed class Mesa
 }
 
 /// Pone la mesa en medio: baja la app de musica al 1 %, recoge su sonido, lo devuelve a su nivel con efectos y lo hace sonar.
-/// El volumen original queda apuntado en disco antes de tocarlo, y un guardian lo repone si Aureola se cierra de golpe.
+/// El volumen original queda apuntado en disco antes de tocarlo, y un guardian lo repone si Aurora se cierra de golpe.
 public sealed class Intermedio : IDisposable
 {
     const float Resto = 0.01f; static string Nota => Path.Combine(Ajustes.Carpeta, "volumen_original.json");
@@ -101,7 +101,7 @@ public sealed class Intermedio : IDisposable
         using var en = new MMDeviceEnumerator(); foreach (var d in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)) using (d) { var ss = d.AudioSessionManager.Sessions; for (int i = 0; i < ss.Count; i++) using (var s = ss[i]) { try { using var p = Process.GetProcessById((int)s.GetProcessID); if (string.Equals(p.ProcessName, app, StringComparison.OrdinalIgnoreCase)) s.SimpleAudioVolume.Volume = f(s.SimpleAudioVolume.Volume); } catch (ArgumentException) { } } }
     }
     public static float Volumen(string app) { float v = -1; PorSesion(app, x => { v = Math.Max(v, x); return x; }); return v; }
-    /// Baja y sube el volumen de la plataforma que toca dentro de Aureola: lo hace su propia ventana, sin tocar el mezclador de Windows.
+    /// Baja y sube el volumen de la plataforma que toca dentro de Aurora: lo hace su propia ventana, sin tocar el mezclador de Windows.
     public static Func<float, bool> DeWeb; public static Func<float> WebDice; long bajado; /// Ya esta bajada la app de verdad? Hasta entonces no se amplifica ni se saca nada: seria un golpe de sonido.
     bool Bajada { get { if (app == "web" && MathF.Abs((WebDice?.Invoke() ?? 0) - Resto) > Resto * 0.2f) { bajado = Stopwatch.GetTimestamp(); return false; } return Stopwatch.GetElapsedTime(bajado).TotalSeconds > 0.15; } }
     static Intermedio puesto; static readonly object uno = new();
@@ -136,7 +136,7 @@ public sealed class Intermedio : IDisposable
     static bool Devolver(string a, float v) { try { int n = 0; PorSesion(a, x => { n++; return x <= v * Resto * 1.6f ? v : x; }); if (n == 0) return false; Deber(a, 0); return true; } catch (Exception e) { Diario.Apuntar("devolver volumen", e); return false; } }
     /// Devuelve lo que se pueda. True si ya no se debe nada a nadie.
     public static bool Reponer() { debe ??= Debe(); if (debe.Count == 0) return true; bool todo = true; foreach (var (a, v) in debe.ToArray()) todo &= Devolver(a, v); return todo; }
-    /// Espera a que Aureola termine y salda lo pendiente, aunque la app de musica tarde en volver a abrirse.
+    /// Espera a que Aurora termine y salda lo pendiente, aunque la app de musica tarde en volver a abrirse.
     public static void Guardian(int pid) { try { using var p = Process.GetProcessById(pid); p.WaitForExit(); } catch (ArgumentException) { } Thread.Sleep(300); for (int i = 0; i < 20000; i++) { debe = null; if (Reponer()) return; Thread.Sleep(2000); } }
     public void Dispose() => Salir();
 }

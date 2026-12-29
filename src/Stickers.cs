@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace Aureola;
+namespace Aurora;
 
 public sealed class Sticker { public string Archivo { get; set; } = ""; public float X { get; set; } = 0.5f; public float Y { get; set; } = 0.5f; public float Tam { get; set; } = 200; public float Giro { get; set; } public bool Baila { get; set; } = true; }
 

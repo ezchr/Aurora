@@ -13,7 +13,7 @@ using Windows.Media;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Una cancion de la biblioteca. Id = ruta en el disco, o direccion del avance de 30 s, o "oida:" si solo se escucho en otra app.
 public sealed class Pista
@@ -86,7 +86,7 @@ public sealed class Propio : IDisposable
         public readonly Propio P; public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2); public Hilo(Propio p) => P = p; float[] mio = new float[9600];
         public int Read(float[] b, int o, int n) { if (mio.Length < n) mio = new float[n]; int k = P.Leer(mio, n); Array.Clear(mio, k, n - k); P.Mesa.Pasar(mio, n); float v = P.vol * P.Volumen; for (int i = 0; i < n; i++) { b[o + i] = mio[i] * v; } P.Oido.Meter(mio.AsSpan(0, n), 2); return n; }
     }
-    static readonly bool Callada = Environment.GetEnvironmentVariable("AUREOLA_CALLADA") == "1"; public volatile float Volumen = 1; public readonly Mesa Mesa = new(); public readonly Oido Oido = new(48000); readonly object k = new(); MediaFoundationReader arch; ISampleProvider ent; float[] buf = new float[8192]; int bn, ch; double bp, paso; WasapiOut sal; volatile bool acabo; float vol = 1; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; readonly Timer reloj;
+    static readonly bool Callada = Environment.GetEnvironmentVariable("AURORA_CALLADA") == "1"; public volatile float Volumen = 1; public readonly Mesa Mesa = new(); public readonly Oido Oido = new(48000); readonly object k = new(); MediaFoundationReader arch; ISampleProvider ent; float[] buf = new float[8192]; int bn, ch; double bp, paso; WasapiOut sal; volatile bool acabo; float vol = 1; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; readonly Timer reloj;
     public List<Pista> Cola = new(); public int Va = -1; public bool Azar; public int Repite; public float Velocidad = 1; public bool Sonando { get; private set; } public string Fallo; int cargas; readonly bool muda; Pista alAzar; readonly List<Pista> pasadas = new(); /* con azar: la que tocara, ya elegida, y el camino de vuelta */
     public Pista Ahora { get { lock (k) return Va >= 0 && Va < Cola.Count ? Cola[Va] : null; } }
 

@@ -17,7 +17,7 @@ using Windows.Graphics.DirectX.Direct3D11;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Un video decodificado por Windows (con la grafica) y entregado como textura.
 public sealed class Video : IDisposable

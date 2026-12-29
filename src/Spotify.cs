@@ -14,14 +14,14 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Aureola;
+namespace Aurora;
 
-/// Spotify por la puerta oficial: se entra en el navegador de siempre (Aureola nunca ve la contrasena), la musica la toca su Web Playback SDK
+/// Spotify por la puerta oficial: se entra en el navegador de siempre (Aurora nunca ve la contrasena), la musica la toca su Web Playback SDK
 /// y las listas salen de su Web API. Las llaves se guardan cifradas para este usuario de Windows.
 public sealed class SpotifyApi : IServicio, IDisposable
 {
     public const int Puerto = 47835; public static readonly string Vuelta = $"http://127.0.0.1:{Puerto}/spotify"; const string Permisos = "streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-library-read user-read-playback-state user-modify-playback-state user-read-currently-playing", Gustan = "megusta";
-    static readonly string Prueba = Environment.GetEnvironmentVariable("AUREOLA_SPOTIFY"), Cuentas = Prueba ?? "https://accounts.spotify.com", Api = (Prueba ?? "https://api.spotify.com") + "/v1/"; static string Ruta => Path.Combine(Ajustes.Carpeta, "spotify.bin");
+    static readonly string Prueba = Environment.GetEnvironmentVariable("AURORA_SPOTIFY"), Cuentas = Prueba ?? "https://accounts.spotify.com", Api = (Prueba ?? "https://api.spotify.com") + "/v1/"; static string Ruta => Path.Combine(Ajustes.Carpeta, "spotify.bin");
     sealed class Llaves { public string A { get; set; } public string R { get; set; } public DateTime Hasta { get; set; } }
     readonly Ajustes aj; readonly Web web; readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(12) }; readonly SemaphoreSlim una = new(1); Llaves ll; string aparato; TcpListener oye; CancellationTokenSource esperando; bool gratis;
 
@@ -48,7 +48,7 @@ public sealed class SpotifyApi : IServicio, IDisposable
                 using var c = await o.AcceptTcpClientAsync(fin.Token); using var lim = CancellationTokenSource.CreateLinkedTokenSource(fin.Token); lim.CancelAfter(4000); try
                 {
                     var s = c.GetStream(); var b = new byte[8192]; int n = 0; while (n < b.Length && !Encoding.ASCII.GetString(b, 0, n).Contains("\r\n\r\n")) { int r = await s.ReadAsync(b.AsMemory(n), lim.Token); if (r == 0) break; n += r; } var m = Regex.Match(Encoding.ASCII.GetString(b, 0, n), @"^GET /spotify\?(\S+) HTTP"); var q = m.Success ? m.Groups[1].Value.Split('&').Select(x => x.Split('=', 2)).Where(x => x.Length == 2).GroupBy(x => x[0]).ToDictionary(g => g.Key, g => Uri.UnescapeDataString(g.First()[1])) : new(); bool nuestra = q.TryGetValue("state", out var es) && es == sello; // sin el sello, no es nuestra
-                    if (nuestra) { if (!q.TryGetValue("code", out codigo)) mal = q.GetValueOrDefault("error", "sin respuesta"); } string t = !nuestra ? "Esta página solo sirve para entrar desde Aureola." : codigo != null ? "Listo. Ya puedes cerrar esta pestaña y volver a Aureola." : "No se dio permiso. Puedes cerrar esta pestaña."; var p = Encoding.UTF8.GetBytes("<!doctype html><meta charset=utf-8><title>Aureola</title><body style=\"font:20px 'Segoe UI';background:#16151c;color:#fff;display:grid;place-items:center;height:95vh\">" + t); await s.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(nuestra ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {p.Length}\r\nConnection: close\r\n\r\n"), lim.Token); await s.WriteAsync(p, lim.Token);
+                    if (nuestra) { if (!q.TryGetValue("code", out codigo)) mal = q.GetValueOrDefault("error", "sin respuesta"); } string t = !nuestra ? "Esta página solo sirve para entrar desde Aurora." : codigo != null ? "Listo. Ya puedes cerrar esta pestaña y volver a Aurora." : "No se dio permiso. Puedes cerrar esta pestaña."; var p = Encoding.UTF8.GetBytes("<!doctype html><meta charset=utf-8><title>Aurora</title><body style=\"font:20px 'Segoe UI';background:#16151c;color:#fff;display:grid;place-items:center;height:95vh\">" + t); await s.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {(nuestra ? "200 OK" : "404 Not Found")}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {p.Length}\r\nConnection: close\r\n\r\n"), lim.Token); await s.WriteAsync(p, lim.Token);
                 }
                 catch (Exception e) when (e is IOException or OperationCanceledException && !fin.IsCancellationRequested) { }
             }
@@ -65,7 +65,7 @@ public sealed class SpotifyApi : IServicio, IDisposable
     }
     void Tirar() { ll = null; try { File.Delete(Ruta); } catch (IOException) { } }
     async Task<string> Llave() { await una.WaitAsync(); try { if (ll == null) return null; if (ll.Hasta < DateTime.UtcNow.AddSeconds(90)) await Canjear(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = ll.R, ["client_id"] = aj.SpotifyId.Trim() }); return ll?.A; } catch (Exception e) { Aviso = e.Message; Diario.Apuntar("llave de Spotify", e); return null; } finally { una.Release(); } }
-    /// Desconecta la cuenta y borra lo que Aureola guardo de ella.
+    /// Desconecta la cuenta y borra lo que Aurora guardo de ella.
     public void Salir() { web.Mandar("parar"); Tirar(); Listas = new(); Quien = ""; Aviso = ""; aparato = null; gratis = false; if (web.Puesto?.Id == "sdk") web.Reabrir(); }
 
     async Task<JsonElement> Pide(HttpMethod m, string ruta, object cuerpo = null)

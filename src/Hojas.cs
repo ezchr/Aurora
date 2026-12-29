@@ -11,7 +11,7 @@ using Vortice.Direct2D1;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Lo que una hoja necesita saber en cada cuadro.
 public sealed class Momento { public Dibujo D; public Luz Luz; public ID3D11RenderTargetView Rtv; public ID2D1Bitmap1 Destino; public Oido O; public Vector3[] Pal; public Cancion C; public Letra L; public float Esc; public double Dt; public System.Func<LetraViva> Viva; }
@@ -42,7 +42,7 @@ public abstract class Hoja
 /// Ajustes por pestanas. Luces, reproductores y letras se eligen viendolos en vivo.
 public sealed class Panel : Hoja
 {
-    public override string Titulo => "Aureola"; public override int An => 620; public override int Al => 780; readonly Ajustes aj; readonly Biblioteca bib; public Voces Voces; readonly System.Collections.Generic.Dictionary<string, ID2D1Bitmap1> retratos = new(); float sube = -1, subeV; public Func<string> Estado = () => ""; public Func<string> Video = () => "", Sigue = () => ""; int pes; double guardar = -1; bool arranca = Arranca(); string antes; Sonidos sonAntes;
+    public override string Titulo => "Aurora"; public override int An => 620; public override int Al => 780; readonly Ajustes aj; readonly Biblioteca bib; public Voces Voces; readonly System.Collections.Generic.Dictionary<string, ID2D1Bitmap1> retratos = new(); float sube = -1, subeV; public Func<string> Estado = () => ""; public Func<string> Video = () => "", Sigue = () => ""; int pes; double guardar = -1; bool arranca = Arranca(); string antes; Sonidos sonAntes;
     static readonly string[] Pes = { "Luz", "Fondo", "Reproductor", "Letra", "Sonido", "Sistema", "Escenas" }; static readonly int[] Fila_ = { 0, 1, 6, 2, 3, 4, 5, 9 }; static string Pes_(int i) => i == 9 ? "Guía" : Pes[i]; // en que orden se ven
     public static readonly Vector3[][] Fijas = { null, Paleta.Propia, Paleta.Hex("#2ec4ff", "#5b6cff", "#9a6bff", "#38e0c8", "#4f9dff"), Paleta.Hex("#ff4d2e", "#ff8a3d", "#ffc857", "#ff5e7a", "#ff3d6e"), Paleta.Hex("#7dff9b", "#2fd6a3", "#c8ff6b", "#3fc1ff", "#5affd8"), Paleta.Hex("#f2f4ff", "#c9d2ea", "#e9e2d8", "#b8c4dc", "#ffffff"), Paleta.Hex("#ff5fd2", "#b36bff", "#ff8ad8", "#7a5cff", "#ff4fa0") };
     sealed class Mini { public ID3D11Texture2D T; public ID3D11RenderTargetView R; public ID2D1Bitmap1 Dibuja, Lee; public ID3D11Texture2D C; } Mini[] mr, ml, mk, mv; Escritorio em; Letrero lm; int turno; double reloj; Cancion muestra; readonly Letra frase = Letra.Leer("[00:00.40]tu letra suena así\n[00:03.60]");
@@ -61,7 +61,7 @@ public sealed class Panel : Hoja
         {   // Las 28 luces, vivas.
             var a = new AjusteLuz { Grosor = 0.75f, Brillo = 0.75f, Chispas = 1 }; float pr = m.Luz.Presencia; m.Luz.Presencia = 1; for (int i = 0; i < Luz.Estilos.Length; i++) { if (!m.Luz.Preparar(i)) continue; var (x, y) = Celda(i, 6, 90, 52, 74); a.Estilo = i; int w = (int)(90 * e), h = (int)(52 * e); m.Luz.Pintar(m.Rtv, w, h, 0, 0, w, h, 0.085f * e, a, m.O, (int)(x * e), (int)(y * e), true); } m.Luz.Presencia = pr; m.Luz.Ctx.OMSetBlendState(null);
         }
-        else if (pes == 2) { mr ??= Enumerable.Range(0, Escritorio.Disenos.Length).Select(_ => Nueva(m, (int)(132 * e), (int)(66 * e))).ToArray(); mk ??= Enumerable.Range(0, Escritorio.Relojes.Length).Select(_ => Nueva(m, (int)(132 * e), (int)(45 * e))).ToArray(); em ??= new Escritorio(); int i = turno % mr.Length; muestra ??= new Cancion { App = "Aureola", Titulo = "Tu canción", Artista = "Tu artista", Duracion = 200, Pos = 70, Sonando = true, Serie = 1 }; m.D.Empezar(mr[i].Dibuja, 0.132f * e); em.Reproductor(m.D, m.C ?? muestra, m.O, m.Pal, i, m.Dt); m.D.Acabar(); m.Luz.Ctx.CopyResource(mr[i].C, mr[i].T); int j = turno / 5 % mk.Length; m.D.Empezar(mk[j].Dibuja, 0.1737f * e); em.Reloj(m.D, DateTime.Now, m.Pal, j); m.D.Acabar(); m.Luz.Ctx.CopyResource(mk[j].C, mk[j].T); }
+        else if (pes == 2) { mr ??= Enumerable.Range(0, Escritorio.Disenos.Length).Select(_ => Nueva(m, (int)(132 * e), (int)(66 * e))).ToArray(); mk ??= Enumerable.Range(0, Escritorio.Relojes.Length).Select(_ => Nueva(m, (int)(132 * e), (int)(45 * e))).ToArray(); em ??= new Escritorio(); int i = turno % mr.Length; muestra ??= new Cancion { App = "Aurora", Titulo = "Tu canción", Artista = "Tu artista", Duracion = 200, Pos = 70, Sonando = true, Serie = 1 }; m.D.Empezar(mr[i].Dibuja, 0.132f * e); em.Reproductor(m.D, m.C ?? muestra, m.O, m.Pal, i, m.Dt); m.D.Acabar(); m.Luz.Ctx.CopyResource(mr[i].C, mr[i].T); int j = turno / 5 % mk.Length; m.D.Empezar(mk[j].Dibuja, 0.1737f * e); em.Reloj(m.D, DateTime.Now, m.Pal, j); m.D.Acabar(); m.Luz.Ctx.CopyResource(mk[j].C, mk[j].T); }
         else if (pes == 3) { ml ??= Enumerable.Range(0, Letrero.Looks.Length).Select(_ => Nueva(m, (int)(110 * e), (int)(39 * e))).ToArray(); lm ??= new Letrero(m.Luz, m.D); int enc = -1; for (int i = 0; i < ml.Length; i++) { var (x, y) = Celda(i, 5, 110, 39, 57); if (Dentro(x, y, 110, 52)) enc = i; } void Una(int i, double t) { lm.Olvidar(); lm.Mini(ml[i].R, (int)(110 * e), (int)(39 * e), 0.0917f * e, frase, t, i, m.Pal, m.O); m.Luz.Ctx.CopyResource(ml[i].C, ml[i].T); } Una(turno % ml.Length, 2.6); if (enc >= 0) Una(enc, 0.4 + reloj % 2.6); }
         else if (pes == 6)
         {   // Todas, moviendose. Cuatro por cuadro, y la que tiene el raton encima, siempre.
@@ -87,7 +87,7 @@ public sealed class Panel : Hoja
     }
     void PFondo(Momento m)
     {
-        Cabeza("Detrás de los iconos", 22, 66); if (Pastilla("Traer al frente   Ctrl + Alt + F", 382, 66, 216, false)) Pide = "frente"; string[] n = { "Tu fondo de Windows", "Videoclip de la canción", "Portada en movimiento", "Un video tuyo", "Letra en movimiento" }, s = { "Aureola no toca el fondo", "El avance oficial de 30 s; si no hay ninguno, la portada en movimiento", "Los colores de la portada fluyen con la música", aj.FondoVideo == "" ? "Elige un archivo de video" : System.IO.Path.GetFileName(aj.FondoVideo), "La letra llena la pantalla, con los colores de cada portada" };
+        Cabeza("Detrás de los iconos", 22, 66); if (Pastilla("Traer al frente   Ctrl + Alt + F", 382, 66, 216, false)) Pide = "frente"; string[] n = { "Tu fondo de Windows", "Videoclip de la canción", "Portada en movimiento", "Un video tuyo", "Letra en movimiento" }, s = { "Aurora no toca el fondo", "El avance oficial de 30 s; si no hay ninguno, la portada en movimiento", "Los colores de la portada fluyen con la música", aj.FondoVideo == "" ? "Elige un archivo de video" : System.IO.Path.GetFileName(aj.FondoVideo), "La letra llena la pantalla, con los colores de cada portada" };
         const float M4 = 62; for (int i = 0; i < 5; i++) { float y = 106 + i * 62; bool en = Dentro(22, y, 576, 54), on = aj.Fondo == i; d.Caja(22, y, 576, 54, 12, B, on ? 0.11f : en ? 0.075f : 0.04f); d.Aro(48, y + 27, 9, on ? tono : B, on ? 1 : 0.35f, 2); if (on) d.Punto(48, y + 27, 5, tono); d.Texto(n[i], 74, y + 7, 420, 22, 15, 600, 0, B); d.Texto(s[i], 74, y + 28, 440, 18, 12, 400, 0, B, 0.6f); if (i == 3 && Pastilla("Elegir…", 506, y + 13, 80, false)) Pide = "video"; else if (en && Clic) { if (i == 3 && aj.FondoVideo == "") Pide = "video"; else aj.Fondo = i; } }
         if (aj.Fondo == 4) { int van = LetraViva.Escenas.Length - aj.EscenasFuera.Count; d.Texto(van == LetraViva.Escenas.Length ? $"Se turnan las {van} escenas." : van == 1 ? "Sale siempre la misma escena." : $"Se turnan {van} de {LetraViva.Escenas.Length} escenas.", 22, 432, 300, 28, 14, 500, 0, B, 0.92f); if (Pastilla("Elegir las escenas…", 438, 432, 160, true)) pes = 6; aj.LetraSola = Fila("Solo la letra", "El reproductor y el reloj se esconden, y salen al mover el ratón en el escritorio", 22, 472, 576, aj.LetraSola); d.Texto("Cada palabra se calcula por sílabas: las letras solo traen el tiempo de cada línea.", 22, 524, 576, 18, 12, 400, 0, B, 0.5f); }
         else { aj.FondoOscuro = Desliza("Oscurecer", 22, 370 + M4, 576, aj.FondoOscuro); aj.VideoArtista = Fila("Si no tiene video, poner otro del mismo artista", null, 22, 402 + M4, 576, aj.VideoArtista); } string vq = Video(); if (m.C != null && aj.Fondo == 1) { d.Caja(22, 442 + M4, 576, 74, 12, B, 0.045f); d.Texto(vq == "" ? "Buscando video…" : vq, 36, 449 + M4, 548, 22, 13.5f, 600, 0, B, 0.92f); if (Pastilla("Otro video", 36, 478 + M4, 100, false)) Pide = "otro-video"; if (Pastilla("Poner un video mío a esta canción…", 144, 478 + M4, 250, false)) Pide = "video-cancion"; if (Clip.Elegido(m.C) && Pastilla("Quitar elección", 402, 478 + M4, 130, false)) Pide = "video-quitar"; }
@@ -111,25 +111,25 @@ public sealed class Panel : Hoja
     // El aviso de como funciona Dueto, en ingles. # titulo, - punto. Si cambia lo que hace Dueto, cambia esto.
     const string Como = @"Duet is an automatic estimate, so some lines may show up under the wrong singer.
 # How it works
-- Finding the singers: for songs credited to two or more artists, Aureola looks up the song in Deezer's public catalog to get each singer's name and photo.
+- Finding the singers: for songs credited to two or more artists, Aurora looks up the song in Deezer's public catalog to get each singer's name and photo.
 - Learning each voice: it downloads up to five 30-second previews of each artist's solo songs from Deezer (or Apple, if Deezer has too few), turns them into a voice profile, which is a list of numbers, and deletes the clips.
-- Matching each line: the lyrics and their timing come from LRCLIB. While the song plays, Aureola separates the vocals from the music and compares each line with those profiles. In automatic mode, a line can change sides once while it is being sung, if the match is clear.
+- Matching each line: the lyrics and their timing come from LRCLIB. While the song plays, Aurora separates the vocals from the music and compares each line with those profiles. In automatic mode, a line can change sides once while it is being sung, if the match is clear.
 # What to expect
 - The first play is the least accurate. Lines it has already heard are remembered for next time.
 - Similar voices, two people singing at once, backing vocals, very short lines and badly timed lyrics can all confuse it.
 - Songs without timed lyrics can't be matched, and a group credited under one name counts as one voice.
 - To fix a line, open “Quién canta…”. In “A mano” (manual) mode, nothing moves on its own.
 # Privacy
-Audio is analyzed on this PC. It is never uploaded or saved. Aureola listens to your music app, not the microphone; if Windows can't isolate that app, it uses all of the PC's sound output. Only song details (artist, title and length) are sent to LRCLIB, Deezer and Apple. Voice profiles, photos and results stay in the app's data folder.
+Audio is analyzed on this PC. It is never uploaded or saved. Aurora listens to your music app, not the microphone; if Windows can't isolate that app, it uses all of the PC's sound output. Only song details (artist, title and length) are sent to LRCLIB, Deezer and Apple. Voice profiles, photos and results stay in the app's data folder.
 # Credits
-Names, photos, previews and lyrics belong to their owners. Aureola is not affiliated with or endorsed by the artists, Deezer, Apple, LRCLIB or Spotify.";
+Names, photos, previews and lyrics belong to their owners. Aurora is not affiliated with or endorsed by the artists, Deezer, Apple, LRCLIB or Spotify.";
     void PComo() { if (Pastilla("‹  Escenas", 22, 60, 100, false)) { pes = 6; return; } Cabeza("How Duet works", 136, 60); Escrito(Como, 100, Al - 16); }
 
     // La guia, en los dos idiomas. Los nombres de los botones van como salen en la app.
     const string GuiaEs = @"# Empezar
-- Aureola vive junto al reloj de Windows. Un clic en su icono abre estos ajustes; con clic derecho sale el menú.
+- Aurora vive junto al reloj de Windows. Un clic en su icono abre estos ajustes; con clic derecho sale el menú.
 - Pon música en cualquier app: la luz del borde se mueve con ella y aparece el reproductor.
-- Para tocar música desde Aureola, abre la biblioteca (Ctrl + Alt + B), entra en «Plataformas», elige una e inicia sesión en su página. Aureola no ve tu contraseña.
+- Para tocar música desde Aurora, abre la biblioteca (Ctrl + Alt + B), entra en «Plataformas», elige una e inicia sesión en su página. Aurora no ve tu contraseña.
 # Atajos
 - Ctrl + Alt + A: ajustes. Ctrl + Alt + B: biblioteca.
 - Ctrl + Alt + L: encender o apagar la luz. Ctrl + Alt + K: la letra.
@@ -155,11 +155,11 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - No hay letra: no todas las canciones tienen letra con tiempos.
 - La luz no se mueve: en Luz, apaga «Oír solo la música» para que oiga todo el PC.
 - Desaparece a pantalla completa: es por «Apagar a pantalla completa», en Luz.
-- Para quitar Aureola: apaga «Iniciar con Windows», sal desde el menú y borra su carpeta.";
+- Para quitar Aurora: apaga «Iniciar con Windows», sal desde el menú y borra su carpeta.";
     const string GuiaEn = @"# Getting started
-- Aureola lives next to the Windows clock. Click its icon to open these settings, or right-click it for the menu. The buttons are in Spanish, so this guide quotes them as they appear.
+- Aurora lives next to the Windows clock. Click its icon to open these settings, or right-click it for the menu. The buttons are in Spanish, so this guide quotes them as they appear.
 - Play music in any app: the light around the screen moves with it and the player shows up.
-- To play music from Aureola itself, open the library (Ctrl + Alt + B), go to “Plataformas”, pick a service and sign in on its page. Aureola never sees your password.
+- To play music from Aurora itself, open the library (Ctrl + Alt + B), go to “Plataformas”, pick a service and sign in on its page. Aurora never sees your password.
 # Shortcuts
 - Ctrl + Alt + A: settings. Ctrl + Alt + B: library.
 - Ctrl + Alt + L: light on or off. Ctrl + Alt + K: lyrics on or off.
@@ -171,7 +171,7 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - Reproductor (player): design, clock, glass effect, volume and next song.
 - Letra (lyrics): style and size. If lyrics come early or late, adjust them with “−0,2 s” and “+0,2 s”.
 - Sonido (sound): equalizer and effects for whichever app is playing.
-- Sistema (system): start with Windows, and hide Aureola from screenshots and recordings.
+- Sistema (system): start with Windows, and hide Aurora from screenshots and recordings.
 # Background in front
 - Ctrl + Alt + F puts it over everything. Leave with the same shortcut, Esc, a double click, or by switching apps.
 - Space pauses. Left and right change the song; up and down change the volume. M mutes.
@@ -185,9 +185,9 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - No lyrics: not every song has timed lyrics.
 - The light doesn't move: in Luz, turn off “Oír solo la música” so it hears the whole PC.
 - It disappears in full screen: that is “Apagar a pantalla completa”, in Luz.
-- To remove Aureola: turn off “Iniciar con Windows”, exit from the menu and delete its folder.";
+- To remove Aurora: turn off “Iniciar con Windows”, exit from the menu and delete its folder.";
     bool ingles = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "es";
-    void PGuia() { Cabeza(ingles ? "How to use Aureola" : "Cómo usar Aureola", 22, 58); if (Pastilla("Español", 440, 58, 76, !ingles)) { ingles = false; subeT = 0; } if (Pastilla("English", 522, 58, 76, ingles)) { ingles = true; subeT = 0; } Escrito(ingles ? GuiaEn : GuiaEs, 100, Al - 14); }
+    void PGuia() { Cabeza(ingles ? "How to use Aurora" : "Cómo usar Aurora", 22, 58); if (Pastilla("Español", 440, 58, 76, !ingles)) { ingles = false; subeT = 0; } if (Pastilla("English", 522, 58, 76, ingles)) { ingles = true; subeT = 0; } Escrito(ingles ? GuiaEn : GuiaEs, 100, Al - 14); }
 
     /// Un texto largo con titulos (#) y puntos (-), partido en renglones una sola vez. Si no cabe, se baja con la rueda o arrastrando la barra.
     readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<(string S, int Que)>> escritos = new(); string leyendo; float subeT, subeTV; bool tiraT; // Que: 0 texto, 1 titulo, 2 primer renglon de un punto, 3 los demas
@@ -226,7 +226,7 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
         var s = aj.Sonido; aj.SonidoOn = Fila("Efectos de sonido", "Sobre la app que suena, sea cual sea. Al apagarlos, su volumen vuelve a como estaba", 22, 62, 576, aj.SonidoOn); float x = 22, y = 120; foreach (var (n, p) in Sonidos.Ajustados) { float w = d.Ancho(n, 13, 600) + 26; if (x + w > 598) { x = 22; y += 34; } bool on = Igual(p, s); if (Pastilla(n, x, y, w, on && aj.SonidoOn)) { aj.Sonido = s = p.Copia(); aj.SonidoOn = !p.Plano; } x += w + 6; }
         y += 66; string[] f = { "31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k" }; for (int i = 0; i < 10; i++) { float cx = 48 + i * 58, h = 130; float v = 1 - (s.Eq[i] + 12) / 24; int yo = 100 + i; if (Toca(cx - 24, y - 6, 48, h + 12)) asa = yo; if (!Abajo && !Clic) asa = -1; if (asa == yo) { v = Math.Clamp((Raton.Y - y) / h, 0, 1); s.Eq[i] = MathF.Round((1 - v) * 24 - 12); aj.SonidoOn = true; } d.Caja(cx - 2, y, 4, h, 2, B, 0.14f); float cy = y + h * v, m = y + h / 2; d.Caja(cx - 2, Math.Min(cy, m), 4, MathF.Abs(cy - m), 2, tono); d.Punto(cx, cy, asa == yo ? 9 : 7.5f, B); d.Texto(f[i], cx - 24, y + h + 8, 48, 16, 11.5f, 500, 1, B, 0.6f); d.Texto($"{s.Eq[i]:+0;-0;0}", cx - 24, y - 24, 48, 16, 11, 500, 1, B, asa == yo ? 1 : 0.45f); }
         y += 168; string P(float v) => $"{v * 100:0}%"; float w2 = 280; s.Graves = Desliza("Graves", 22, y, w2, s.Graves, 92, P(s.Graves)); s.Sala = Desliza("Sala", 318, y, w2, s.Sala, 92, P(s.Sala)); s.Ancho = Desliza("Amplitud", 22, y + 34, w2, s.Ancho, 92, P(s.Ancho)); s.Tamano = Desliza("Tamaño", 318, y + 34, w2, s.Tamano, 92, P(s.Tamano)); s.Gira = Desliza("Giro 8D", 22, y + 68, w2, s.Gira, 92, P(s.Gira)); s.Eco = Desliza("Eco", 318, y + 68, w2, s.Eco, 92, P(s.Eco)); s.SinVoz = Desliza("Quitar voz", 22, y + 102, w2, s.SinVoz, 92, P(s.SinVoz)); s.Lofi = Desliza("Lo-fi", 318, y + 102, w2, s.Lofi, 92, P(s.Lofi)); s.Pared = Desliza("Al lado", 22, y + 136, w2, s.Pared, 92, P(s.Pared)); s.Nocturno = Desliza("De noche", 318, y + 136, w2, s.Nocturno, 92, P(s.Nocturno));
-        float t = Desliza("Tono", 22, y + 176, 576, (s.Tono + 6) / 12, 92, $"{s.Tono:+0;-0;0}", true); s.Tono = MathF.Round(t * 12 - 6); float ve = Desliza("Velocidad", 22, y + 210, 576, (aj.Velocidad - 0.6f) / 0.8f, 92, $"{aj.Velocidad:0.00}×", true); aj.Velocidad = MathF.Round((0.6f + ve * 0.8f) * 100) / 100; d.Texto("La velocidad solo cambia en la música que tocas desde Aureola. " + Estado(), 22, y + 240, 576, 20, 12, 400, 0, B, 0.5f);
+        float t = Desliza("Tono", 22, y + 176, 576, (s.Tono + 6) / 12, 92, $"{s.Tono:+0;-0;0}", true); s.Tono = MathF.Round(t * 12 - 6); float ve = Desliza("Velocidad", 22, y + 210, 576, (aj.Velocidad - 0.6f) / 0.8f, 92, $"{aj.Velocidad:0.00}×", true); aj.Velocidad = MathF.Round((0.6f + ve * 0.8f) * 100) / 100; d.Texto("La velocidad solo cambia en la música que tocas desde Aurora. " + Estado(), 22, y + 240, 576, 20, 12, 400, 0, B, 0.5f);
         if (sonAntes == null || !Igual(sonAntes, s)) { if (sonAntes != null && !s.Plano) aj.SonidoOn = true; sonAntes = s.Copia(); }
     }
     int asa = -1; static bool Igual(Sonidos a, Sonidos b) => a.Eq.AsSpan().SequenceEqual(b.Eq) && a.Graves == b.Graves && a.Sala == b.Sala && a.Tono == b.Tono && a.Ancho == b.Ancho && a.Gira == b.Gira && a.SinVoz == b.SinVoz && a.Pared == b.Pared && a.Radio == b.Radio && a.Lofi == b.Lofi && a.Eco == b.Eco && a.Nocturno == b.Nocturno && (a.Sala == 0 || a.Tamano == b.Tamano);
@@ -236,15 +236,15 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
         Cabeza("Atajos", 22, 256); string[,] a = { { "Ctrl + Alt + A", "Abrir este panel" }, { "Ctrl + Alt + B", "Abrir la biblioteca" }, { "Ctrl + Alt + L", "Encender o apagar la luz" }, { "Ctrl + Alt + K", "Encender o apagar la letra" }, { "Ctrl + Alt + F", "Traer el fondo al frente, y quitarlo" } }; for (int i = 0; i < 5; i++) { d.Caja(22, 292 + i * 36, 130, 28, 7, B, 0.08f); d.Texto(a[i, 0], 22, 292 + i * 36, 130, 28, 12.5f, 600, 1, B, 0.9f); d.Texto(a[i, 1], 168, 292 + i * 36, 400, 28, 14, 450, 0, B, 0.8f); }
         if (Pastilla("Abrir la biblioteca", 22, 492, 170, true, 32)) Pide = "biblioteca"; if (Pastilla("Abrir la carpeta de datos", 204, 492, 200, false, 32)) Abrir(Ajustes.Carpeta);
     }
-    const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run"; static bool Arranca() { try { using var k = Registry.CurrentUser.OpenSubKey(Run); return k?.GetValue("Aureola") != null; } catch { return false; } }
-    static void Arrancar(bool si) { try { using var k = Registry.CurrentUser.CreateSubKey(Run); if (si) k.SetValue("Aureola", $"\"{Environment.ProcessPath}\""); else k.DeleteValue("Aureola", false); } catch (Exception e) { Diario.Apuntar("arranque", e); } }
+    const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run"; static bool Arranca() { try { using var k = Registry.CurrentUser.OpenSubKey(Run); return k?.GetValue("Aurora") != null; } catch { return false; } }
+    static void Arrancar(bool si) { try { using var k = Registry.CurrentUser.CreateSubKey(Run); if (si) k.SetValue("Aurora", $"\"{Environment.ProcessPath}\""); else k.DeleteValue("Aurora", false); } catch (Exception e) { Diario.Apuntar("arranque", e); } }
     public override void Soltar() { foreach (var f in retratos.Values) f?.Dispose(); retratos.Clear(); foreach (var g in new[] { mr, ml, mk, mv }) if (g != null) foreach (var x in g) { x.Dibuja.Dispose(); x.Lee.Dispose(); x.R.Dispose(); x.T.Dispose(); x.C.Dispose(); } mr = ml = mk = mv = null; em?.Dispose(); em = null; lm?.Dispose(); lm = null; }
 }
 
 /// La biblioteca: buscar, mi musica, listas, me gusta y lo escuchado.
 public sealed class HojaBiblioteca : Hoja
 {
-    public override string Titulo => "Aureola · Biblioteca"; public override int An => 940; public override int Al => 660; readonly Biblioteca b; readonly Propio pr; readonly Servicio yt; int sec; string q = "", hecha = null, nueva; Lista abierta; List<Pista> res = new(), vista = new(); float sube, subeV; double quieto, parp; int ver = -1; string claveVista = ""; volatile bool buscando; string cab = ""; double reloj; Pista menu; Vector2 menuEn;
+    public override string Titulo => "Aurora · Biblioteca"; public override int An => 940; public override int Al => 660; readonly Biblioteca b; readonly Propio pr; readonly Servicio yt; int sec; string q = "", hecha = null, nueva; Lista abierta; List<Pista> res = new(), vista = new(); float sube, subeV; double quieto, parp; int ver = -1; string claveVista = ""; volatile bool buscando; string cab = ""; double reloj; Pista menu; Vector2 menuEn;
     readonly Dictionary<string, (ID2D1Bitmap1 B, long Uso)> fotos = new(); readonly ConcurrentDictionary<string, Bitmap> listas = new(); readonly HashSet<string> pedidas = new(); static readonly System.Threading.SemaphoreSlim cola = new(4); long uso;
     ListaYt ytL, ytHecha; volatile List<Pista> ytP = new(); volatile bool ytLee, ytFalta; volatile string ytMal = ""; string yf = "";
     public HojaBiblioteca(Biblioteca bi, Propio p, Servicio u, Ajustes a) { b = bi; pr = p; yt = u; aj = a; } readonly Ajustes aj; public Volumen Vol; bool tirando; public void Ver(int s) { sec = s; abierta = null; sube = 0; }
@@ -273,7 +273,7 @@ public sealed class HojaBiblioteca : Hoja
         if (yt.Dentro && (yt.Web.Puesto?.Id == "sdk" ? yt.Sesion != true : l.Count == 0 && (!co || yt.Sesion == false))) { bool sdk = yt.Web.Puesto?.Id == "sdk"; d.Texto(yt.Web.Estado != "" ? yt.Web.Estado : !co && !sdk ? "Abriendo YouTube Music…" : sdk ? "Entra con tu cuenta de Spotify para ver tus listas." : "Entra con tu cuenta para ver tus listas. Sin cuenta también puedes buscar y tocar.", X, 74, W, 26, 15, 450, 0, B, 0.85f); if ((co || sdk) && Pastilla("Entrar con mi cuenta", X, 112, 186, true, 34)) Entrar(); return; }
         if (l.Count == 0 && !co)
         {
-            if (Pastilla("Mejor tocar desde Aureola, sin navegador", X + W - 300, 26, 300, true)) { yt.Web.Usar("ytm"); return; }
+            if (Pastilla("Mejor tocar desde Aurora, sin navegador", X + W - 300, 26, 300, true)) { yt.Web.Usar("ytm"); return; }
             string na = Navegador(), dir = na + "://extensions", car = System.IO.Path.Combine(AppContext.BaseDirectory, "extension"); d.Texto("Para ver aquí tus listas, agrega la extensión a tu navegador. Es una sola vez.", X, 74, W, 26, 15, 450, 0, B, 0.85f); (string, string, string, string)[] p = { ("1", "Abre la página de extensiones", dir, "Copiar dirección"), ("2", "Activa el modo de desarrollador", "El interruptor está arriba a la derecha de esa página", null), ("3", "Pulsa «Cargar descomprimida» y elige esta carpeta", car, "Copiar ruta") };
             for (int i = 0; i < 3; i++) { float y = 118 + i * 84; d.Caja(X, y, W, 72, 13, B, 0.05f); d.Punto(X + 36, y + 36, 17, tono); d.Texto(p[i].Item1, X + 19, y + 19, 34, 34, 16, 700, 1, Osc); d.Texto(p[i].Item2, X + 70, y + 13, 440, 24, 15, 600, 0, B); d.Texto(p[i].Item3, X + 70, y + 37, p[i].Item4 == null ? 580 : 440, 20, 12.5f, 450, 0, B, 0.6f); if (p[i].Item4 != null && Pastilla(copiado == p[i].Item3 && reloj - copiadoEn < 2 ? "Copiada" : p[i].Item4, X + W - 146, y + 22, 132, false)) { copiado = p[i].Item3; copiadoEn = reloj; Pide = "copiar:" + p[i].Item3; } }
             d.Texto("La extensión solo entra en music.youtube.com y solo habla con esta PC.", X, 384, W, 22, 13, 450, 0, B, 0.6f); d.Texto("Lee tus listas y toca canciones. No ve tu contraseña ni cambia nada de tu cuenta.", X, 406, W, 22, 13, 450, 0, B, 0.6f); return;
@@ -287,12 +287,12 @@ public sealed class HojaBiblioteca : Hoja
     void Entrar() { if (yt.Web.Puesto?.Id == "sdk") yt.Spotify.Entrar(); else yt.Web.Ensenar(yt.Web.Puesto?.Id == "ytm" ? "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F" : null); }
     float Parrafo(string s, float x, float y, float w, float tam, float a) { string l = ""; foreach (var p in s.Split(' ')) { string q = l == "" ? p : l + " " + p; if (l != "" && d.Ancho(q, tam, 450) > w) { d.Texto(l, x, y, w + 20, tam + 6, tam, 450, 0, B, a); y += tam + 5; l = p; } else l = q; } d.Texto(l, x, y, w + 20, tam + 6, tam, 450, 0, B, a); return y + tam + 5; }
 
-    /// De donde sale la musica. Al elegir una, Aureola la toca ella misma.
+    /// De donde sale la musica. Al elegir una, Aurora la toca ella misma.
     void Plataformas()
     {
-        const float X = 234, W = 682, CW = 334, CH = 88; var we = yt.Web; d.Texto("Plataformas", X, 24, 400, 32, 21, 650, 0, B); d.Texto("Elige de dónde sale la música. Aureola la toca ella misma, sin abrir otra app.", X, 56, W, 22, 13.5f, 450, 0, B, 0.65f);
+        const float X = 234, W = 682, CW = 334, CH = 88; var we = yt.Web; d.Texto("Plataformas", X, 24, 400, 32, 21, 650, 0, B); d.Texto("Elige de dónde sale la música. Aurora la toca ella misma, sin abrir otra app.", X, 56, W, 22, 13.5f, 450, 0, B, 0.65f);
         for (int i = 0; i < Web.Sitios.Length; i++) { var s = Web.Sitios[i]; float x = X + i % 2 * (CW + 14), y = 92 + i / 2 * (CH + 12); bool on = we.Puesto == s, en = Dentro(x, y, CW, CH); d.Caja(x, y, CW, CH, 14, on ? s.Tinte : B, on ? 0.16f : en ? 0.09f : 0.05f); if (on) d.Marco(x + 1, y + 1, CW - 2, CH - 2, 14, s.Tinte, 0.9f, 2); d.Punto(x + 40, y + CH / 2, 22, s.Tinte); d.Texto(s.Letra, x + 18, y + CH / 2 - 14, 44, 28, s.Letra.Length > 1 ? 14 : 17, 800, 1, Osc); d.Texto(s.Nombre, x + 76, y + 11, 200, 24, 15.5f, 650, 0, B); Parrafo(s.Id == "ytm" && we.PuedeBrave && aj.ConBrave ? "Tus listas y la búsqueda salen aquí mismo. Sin anuncios, con Brave." : s.Nota, x + 76, y + 36, CW - 96, 12, 0.65f); if (on) d.Texto("En uso", x + CW - 80, y + 12, 66, 20, 12, 700, 2, s.Tinte); if (en && Clic && !on) { we.Usar(s.Id); Clic = false; } }
-        float Y = 404; var p = we.Puesto; if (p == null) { d.Texto("Ahora mismo ninguna: Aureola acompaña a la app que tengas abierta, como Rustify o tu navegador.", X, Y, W, 24, 13.5f, 450, 0, B, 0.65f); return; } var sp = yt.Spotify; bool sdk = p.Id == "sdk", dentro = yt.Sesion == true; string av = we.Estado != "" ? we.Estado : sdk && sp.Aviso != "" ? sp.Aviso : "";
+        float Y = 404; var p = we.Puesto; if (p == null) { d.Texto("Ahora mismo ninguna: Aurora acompaña a la app que tengas abierta, como Rustify o tu navegador.", X, Y, W, 24, 13.5f, 450, 0, B, 0.65f); return; } var sp = yt.Spotify; bool sdk = p.Id == "sdk", dentro = yt.Sesion == true; string av = we.Estado != "" ? we.Estado : sdk && sp.Aviso != "" ? sp.Aviso : "";
         if (sdk && !dentro)
         {
             string id = aj.SpotifyId; bool ok = id.Length == 32; (string, string, string)[] ps = { ("1", "Crea una app en el panel de Spotify, con una cuenta Premium", "Abrir panel"), ("2", "En Redirect URIs pega " + SpotifyApi.Vuelta + " y marca Web API y Web Playback SDK", copiado == SpotifyApi.Vuelta && reloj - copiadoEn < 2 ? "Copiada" : "Copiar"), ("3", "Escribe o pega aquí su Client ID", null) };
@@ -302,8 +302,8 @@ public sealed class HojaBiblioteca : Hoja
         }
         d.Texto(sdk ? "Dentro como " + (sp.Quien == "" ? "tu cuenta" : sp.Quien) : p.Id == "ytm" && dentro ? "Con tu cuenta" : p.Nombre + " está en uso", X, Y, W, 28, 17, 650, 0, B); d.Texto(av != "" ? av : p.Id == "ytm" ? dentro ? "Tus listas están en el menú de la izquierda." : "Puedes buscar y tocar sin cuenta. Para tus listas, entra con ella." : sdk ? "Tus listas están en el menú de la izquierda." : "Entra con tu cuenta en su ventana y elige qué escuchar. Al cerrarla sigue sonando.", X, Y + 28, W, 22, 13.5f, 450, 0, av != "" ? tono : B, av != "" ? 1 : 0.65f);
         float bx = X; bool Bo(string s, float w, bool on) { bool r = Pastilla(s, bx, Y + 66, w, on, 34); bx += w + 10; return r; } if (!sdk && Bo(p.Id == "ytm" && !dentro ? "Entrar con mi cuenta" : "Abrir su ventana", 176, true)) { if (p.Id == "ytm" && !dentro) Entrar(); else we.Ensenar(); } if (p.Id == "ytm" && !dentro && Bo("Abrir su ventana", 146, false)) we.Ensenar(); if (Bo("Cerrar sesión", 122, false)) { if (sdk) sp.Salir(); else we.Olvidar(); } if (Bo("Dejar de usarla", 136, false)) we.Usar("");
-        d.Texto(sdk ? "«Cerrar sesión» borra de esta PC el permiso que diste. También puedes quitarlo en tu cuenta de Spotify." : p.Id == "ytm" && we.EnBrave ? "El bloqueo es el que trae Brave. YouTube cambia a menudo, así que alguna vez puede colarse un anuncio." : "Es la página oficial, con sus anuncios si tu cuenta es gratis. Aureola no ve tu contraseña.", X, Y + 116, W, 20, 12, 400, 0, B, 0.5f); d.Texto(we.EnBrave ? "Mientras está en uso ocupa cerca de 1 GB de memoria, como un navegador abierto." : "Mientras está en uso ocupa entre 500 y 800 MB de memoria, como una pestaña del navegador.", X, Y + 136, W, 20, 12, 400, 0, B, 0.5f);
-        if (p.Id == "ytm" && we.PuedeBrave) { bool cb = Fila("Sin anuncios, con Brave", "Usa un Brave aparte, solo para Aureola. No toca el tuyo: ni tus pestañas ni tu sesión", X, Y + 172, W, aj.ConBrave); if (cb != aj.ConBrave) we.CambiarBrave(cb); }
+        d.Texto(sdk ? "«Cerrar sesión» borra de esta PC el permiso que diste. También puedes quitarlo en tu cuenta de Spotify." : p.Id == "ytm" && we.EnBrave ? "El bloqueo es el que trae Brave. YouTube cambia a menudo, así que alguna vez puede colarse un anuncio." : "Es la página oficial, con sus anuncios si tu cuenta es gratis. Aurora no ve tu contraseña.", X, Y + 116, W, 20, 12, 400, 0, B, 0.5f); d.Texto(we.EnBrave ? "Mientras está en uso ocupa cerca de 1 GB de memoria, como un navegador abierto." : "Mientras está en uso ocupa entre 500 y 800 MB de memoria, como una pestaña del navegador.", X, Y + 136, W, 20, 12, 400, 0, B, 0.5f);
+        if (p.Id == "ytm" && we.PuedeBrave) { bool cb = Fila("Sin anuncios, con Brave", "Usa un Brave aparte, solo para Aurora. No toca el tuyo: ni tus pestañas ni tu sesión", X, Y + 172, W, aj.ConBrave); if (cb != aj.ConBrave) we.CambiarBrave(cb); }
     }
     void Foto(string f, float x, float y, float l, float r)
     {

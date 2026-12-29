@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Aureola;
+namespace Aurora;
 
 public sealed class Ajustes
 {
@@ -22,7 +22,7 @@ public sealed class Ajustes
     public string FondoVideo { get; set; } = ""; public int EscenaFija { get; set; } = 0; /* de antes: ahora manda EscenasFuera */ public List<int> EscenasFuera { get; set; } = new(); // letra en movimiento: las que no se quieren ver
     public bool Acomodar { get; set; } = true; /* en las escenas, el reproductor se va a la esquina */ public bool LetraSola { get; set; } = true; // con ella, reproductor y reloj solo salen al mover el raton
     public bool VideoArtista { get; set; } = true; public float FondoOscuro { get; set; } = 0.35f;
-    public int Diseno { get; set; } = 12; /* Cristal */ public string Plataforma { get; set; } = ""; /* de donde toca Aureola; "" = acompana a otra app */ public string SpotifyId { get; set; } = ""; public float VolumenWeb { get; set; } = 1; public float VolumenPropio { get; set; } = 1; public bool VolumenEnRepro { get; set; } = true; public bool ConBrave { get; set; } = true; /* YouTube Music con un Brave aparte, que quita los anuncios */ public bool Vecinas { get; set; } = true; // la de antes y la que sigue
+    public int Diseno { get; set; } = 12; /* Cristal */ public string Plataforma { get; set; } = ""; /* de donde toca Aurora; "" = acompana a otra app */ public string SpotifyId { get; set; } = ""; public float VolumenWeb { get; set; } = 1; public float VolumenPropio { get; set; } = 1; public bool VolumenEnRepro { get; set; } = true; public bool ConBrave { get; set; } = true; /* YouTube Music con un Brave aparte, que quita los anuncios */ public bool Vecinas { get; set; } = true; // la de antes y la que sigue
     public float Esmerilado { get; set; } = 0.45f; public float CristalClaro { get; set; } = 0.25f;
     public int RelojEstilo { get; set; } = 6;
     public int LetraEstilo { get; set; } = 0;
@@ -40,11 +40,11 @@ public sealed class Ajustes
     public bool OcultaAlGrabar { get; set; } = false;
     public float ReproX { get; set; } = -1; public float ReproY { get; set; } = -1;
 
-    public static string Carpeta = Environment.GetEnvironmentVariable("AUREOLA_DATOS") ?? Donde();
+    public static string Carpeta = Environment.GetEnvironmentVariable("AURORA_DATOS") ?? Donde();
     /// Junto a la app; si ahi no se puede escribir (por ejemplo, en Archivos de programa), en la carpeta del usuario.
     static string Donde()
     {
-        string c = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "datos")); try { Directory.CreateDirectory(c); string p = Path.Combine(c, ".prueba" + Environment.ProcessId); File.WriteAllText(p, ""); File.Delete(p); return c; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aureola"); }
+        string c = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "datos")); try { Directory.CreateDirectory(c); string p = Path.Combine(c, ".prueba" + Environment.ProcessId); File.WriteAllText(p, ""); File.Delete(p); return c; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aurora"); }
     }
     static string Ruta => Path.Combine(Carpeta, "ajustes.json");
     public static Ajustes Leer() { try { var a = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Ruta)) ?? new(); a.EscenasFuera ??= new(); if (a.EscenaFija > 0) { a.EscenasFuera = LetraViva.Solo(a.EscenaFija - 1); a.EscenaFija = 0; } return a; } catch { return new(); } }

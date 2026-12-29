@@ -13,7 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Windows.Media.Control;
 
-namespace Aureola;
+namespace Aurora;
 
 public sealed class Cancion
 {
@@ -43,13 +43,13 @@ public sealed class Musica : IDisposable
 
     async Task Mirar(GlobalSystemMediaTransportControlsSessionManager m)
     {
-        if (Environment.GetEnvironmentVariable("AUREOLA_FINGE") is { Length: > 0 } fin) { if (fin[0] == '@') try { fin = File.ReadAllText(fin[1..]).Trim(); } catch (IOException) { return; } var tr = fin.Split('|'); string ti = tr.Length > 2 ? tr[2] : "prueba"; bool otra = Actual?.Titulo != ti; if (otra) _ = Task.Delay(30).ContinueWith(_ => Cambio?.Invoke()); Actual = new Cancion { App = tr[0], Proceso = tr[0], Titulo = ti, Artista = tr.Length > 1 ? tr[1] : "", Sonando = true, Duracion = 200, Pos = otra ? double.Parse(Environment.GetEnvironmentVariable("AUREOLA_DESDE") ?? "0") : Actual.Ahora, Serie = otra ? ++serie : Actual.Serie }; if (otra && aj.Fondo == 4) { var f0 = Actual; _ = Task.Run(async () => { var l0 = await Letra.Buscar(f0.Artista, f0.Titulo, 0); Letra = l0; }); } return; } // solo pruebas
-        GlobalSystemMediaTransportControlsSession mejor = null; GlobalSystemMediaTransportControlsSessionMediaProperties prop = null; int nota = -1; DateTime desde = default; bool solo = Environment.GetEnvironmentVariable("AUREOLA_SOLO_PROPIA") == "1";
+        if (Environment.GetEnvironmentVariable("AURORA_FINGE") is { Length: > 0 } fin) { if (fin[0] == '@') try { fin = File.ReadAllText(fin[1..]).Trim(); } catch (IOException) { return; } var tr = fin.Split('|'); string ti = tr.Length > 2 ? tr[2] : "prueba"; bool otra = Actual?.Titulo != ti; if (otra) _ = Task.Delay(30).ContinueWith(_ => Cambio?.Invoke()); Actual = new Cancion { App = tr[0], Proceso = tr[0], Titulo = ti, Artista = tr.Length > 1 ? tr[1] : "", Sonando = true, Duracion = 200, Pos = otra ? double.Parse(Environment.GetEnvironmentVariable("AURORA_DESDE") ?? "0") : Actual.Ahora, Serie = otra ? ++serie : Actual.Serie }; if (otra && aj.Fondo == 4) { var f0 = Actual; _ = Task.Run(async () => { var l0 = await Letra.Buscar(f0.Artista, f0.Titulo, 0); Letra = l0; }); } return; } // solo pruebas
+        GlobalSystemMediaTransportControlsSession mejor = null; GlobalSystemMediaTransportControlsSessionMediaProperties prop = null; int nota = -1; DateTime desde = default; bool solo = Environment.GetEnvironmentVariable("AURORA_SOLO_PROPIA") == "1";
         foreach (var s in m.GetSessions())
         {
             try
             {
-                var p = await s.TryGetMediaPropertiesAsync(); if (string.IsNullOrWhiteSpace(p.Title) || solo && Nombre(s.SourceAppUserModelId) != "Aureola" || Web is { Ahora: not null } && Nombre(s.SourceAppUserModelId) == "Aureola" && (Web.EsMia(p.Title) || PropioSuena?.Invoke() == false)) continue; /* esa somos nosotros mismos */
+                var p = await s.TryGetMediaPropertiesAsync(); if (string.IsNullOrWhiteSpace(p.Title) || solo && Nombre(s.SourceAppUserModelId) != "Aurora" || Web is { Ahora: not null } && Nombre(s.SourceAppUserModelId) == "Aurora" && (Web.EsMia(p.Title) || PropioSuena?.Invoke() == false)) continue; /* esa somos nosotros mismos */
                 string id = s.SourceAppUserModelId; bool to = s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; if (!to) empezo.Remove(id); else if (!empezo.ContainsKey(id)) empezo[id] = DateTime.UtcNow; empezo.TryGetValue(id, out var em); // a igualdad, la ultima que empezo a sonar
                 int n = (s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? 8 : 0) + (string.IsNullOrEmpty(p.Artist) ? 0 : 2) + (p.Thumbnail != null ? 1 : 0);
                 if (n > nota || n == nota && em > desde) { nota = n; desde = em; mejor = s; prop = p; }
@@ -62,7 +62,7 @@ public sealed class Musica : IDisposable
         var nom = Nombre(mejor.SourceAppUserModelId); var c = new Cancion { App = nom, Proceso = nom, Titulo = tit, Artista = art, ArtistaDeducido = ded, Sonando = mejor.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing, Duracion = t.EndTime.TotalSeconds, Pos = t.Position.TotalSeconds, PosEn = t.LastUpdatedTime.Year > 2000 ? t.LastUpdatedTime.UtcDateTime : DateTime.UtcNow };
         if (ant != null && ant.Clave == c.Clave) { c.Portada = ant.Portada; c.Paleta = ant.Paleta; c.Serie = ant.Serie; c.Foto = ant.Foto; } else c.Serie = ++serie;
         if (c.Portada == null && prop.Thumbnail != null)
-            try { using var r = await prop.Thumbnail.OpenReadAsync(); using var ms = new MemoryStream(); await r.AsStreamForRead().CopyToAsync(ms); ms.Position = 0; using var b = new Bitmap(ms); c.Portada = new Bitmap(b, 512, 512); c.Paleta = Aureola.Paleta.De(c.Portada); c.Serie = ++serie; if (c.Artista != "") c.Foto = Miniaturas.Guardar(c.Portada, c.Clave); } catch { }
+            try { using var r = await prop.Thumbnail.OpenReadAsync(); using var ms = new MemoryStream(); await r.AsStreamForRead().CopyToAsync(ms); ms.Position = 0; using var b = new Bitmap(ms); c.Portada = new Bitmap(b, 512, 512); c.Paleta = Aurora.Paleta.De(c.Portada); c.Serie = ++serie; if (c.Artista != "") c.Foto = Miniaturas.Guardar(c.Portada, c.Clave); } catch { }
         Poner(c, ant);
     }
     /// Lo que toca la plataforma de dentro. La portada llega por internet y se pone en cuanto esta.
@@ -70,7 +70,7 @@ public sealed class Musica : IDisposable
     {
         enWeb = true; ses = null; var ant = Actual; var (tit, art, _) = Limpiar(w.Titulo, w.Artista); var c = new Cancion { App = s.Id == "sdk" ? "Spotify" : s.Nombre, Proceso = "web", Pid = Web.Pid, SinExtras = s.Id == "sdk", Titulo = tit, Artista = w.Artista == "" ? "" : art, Sonando = w.Toca, Duracion = w.Dur, Pos = w.Pos, PosEn = w.En };
         if (ant != null && ant.Clave == c.Clave) { c.Portada = ant.Portada; c.Paleta = ant.Paleta; c.Serie = ant.Serie; c.Foto = ant.Foto; } else c.Serie = ++serie;
-        if (c.Portada == null && w.Foto != "") { if (fotoDe == w.Foto && fotoB != null) { c.Portada = fotoB; c.Paleta = Aureola.Paleta.De(fotoB); c.Serie = ++serie; if (c.Artista != "") c.Foto = Miniaturas.Guardar(fotoB, c.Clave); } else if (fotoPide != w.Foto) { string f = fotoPide = w.Foto; _ = Task.Run(async () => { var b = await Biblioteca.Portada(f, 512); if (b == null) { await Task.Delay(3000); if (fotoPide == f) fotoPide = ""; return; } fotoB = b; fotoDe = f; Despertar(); }); } }
+        if (c.Portada == null && w.Foto != "") { if (fotoDe == w.Foto && fotoB != null) { c.Portada = fotoB; c.Paleta = Aurora.Paleta.De(fotoB); c.Serie = ++serie; if (c.Artista != "") c.Foto = Miniaturas.Guardar(fotoB, c.Clave); } else if (fotoPide != w.Foto) { string f = fotoPide = w.Foto; _ = Task.Run(async () => { var b = await Biblioteca.Portada(f, 512); if (b == null) { await Task.Delay(3000); if (fotoPide == f) fotoPide = ""; return; } fotoB = b; fotoDe = f; Despertar(); }); } }
         Poner(c, ant);
     }
     void Poner(Cancion c, Cancion ant)
@@ -105,7 +105,7 @@ public sealed class Musica : IDisposable
 public sealed class Letra
 {
     public readonly List<(double T, string S)> Lineas = new();
-    static readonly HttpClient web = Web(); static HttpClient Web() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(9) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aureola/0.1"); return h; }
+    static readonly HttpClient web = Web(); static HttpClient Web() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(9) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aurora/0.1"); return h; }
 
     public static Letra Leer(string lrc)
     {

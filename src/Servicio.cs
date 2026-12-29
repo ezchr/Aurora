@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Aureola;
+namespace Aurora;
 
-/// Una plataforma de la que Aureola sabe leer listas, buscar y tocar por su nombre.
+/// Una plataforma de la que Aurora sabe leer listas, buscar y tocar por su nombre.
 public interface IServicio
 {
     string Nombre { get; } string Prefijo { get; } bool Conectada { get; } bool Leyendo { get; } bool Sonando { get; } bool Anuncio { get; } bool Falta { get; } bool? Sesion { get; } string SuenaV { get; } string SuenaLista { get; } string Aviso { get; } string ColaTitulo { get; } List<ListaYt> Listas { get; } Puente.Cinta Viva { get; }
@@ -15,7 +15,7 @@ public interface IServicio
 public sealed class Servicio : IServicio
 {
     readonly Puente yt; readonly SpotifyApi sp; readonly Web web; public Servicio(Puente yt, SpotifyApi sp, Web web) { this.yt = yt; this.sp = sp; this.web = web; } IServicio S => web.Puesto?.Id == "sdk" ? sp : yt;
-    /// Tiene listas y busqueda dentro de Aureola? Las demas plataformas se manejan en su ventana.
+    /// Tiene listas y busqueda dentro de Aurora? Las demas plataformas se manejan en su ventana.
     public bool Hondo => web.Puesto == null || web.Puesto.Id is "ytm" or "sdk"; public Web Web => web; public SpotifyApi Spotify => sp; public Puente Puente => yt; public bool Dentro => web.Puesto != null;
     public string Nombre => web.Puesto?.Nombre ?? "YouTube Music"; public string Prefijo => S.Prefijo; public bool Conectada => Hondo && S.Conectada; public bool Leyendo => S.Leyendo; public bool Sonando => Dentro && !Hondo ? web.Ahora?.Toca == true : S.Sonando; public bool Anuncio => S.Anuncio; public bool Falta => S.Falta; public bool? Sesion => S.Sesion; public string SuenaV => S.SuenaV; public string SuenaLista => S.SuenaLista; public string Aviso => S.Aviso; public string ColaTitulo => S.ColaTitulo; public List<ListaYt> Listas => Hondo ? S.Listas : new(); public Puente.Cinta Viva => Hondo ? S.Viva : null;
     public Task Actualizar() => S.Actualizar(); public Task<bool> Abrir(string l, Action<List<Pista>> p) => S.Abrir(l, p); public Task<List<Pista>> Buscar(string t) => Conectada ? S.Buscar(t) : Task.FromResult(new List<Pista>()); public void Tocar(string v, string l = null, bool azar = false) => S.Tocar(v, l, azar); public void Pausar() { if (Dentro) web.Mandar("parar"); else S.Pausar(); } public Task AbrirPestana() => S.AbrirPestana();

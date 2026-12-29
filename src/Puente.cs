@@ -13,7 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Aureola;
+namespace Aurora;
 
 public sealed class ListaYt { public string Id { get; set; } = ""; public string Titulo { get; set; } = ""; public string Sub { get; set; } = ""; public string Foto { get; set; } = ""; }
 
@@ -21,18 +21,18 @@ public sealed class ListaYt { public string Id { get; set; } = ""; public string
 public sealed class Puente : IServicio, IDisposable
 {
     public static readonly string Extension = LeerId(); static string LeerId() { using var r = new StreamReader(typeof(Puente).Assembly.GetManifestResourceStream("puente_id.txt")); return r.ReadToEnd().Trim(); }
-    static readonly int[] Puertos = int.TryParse(Environment.GetEnvironmentVariable("AUREOLA_PUERTO"), out int pp) ? new[] { pp } : new[] { 47831, 47832, 47833 }; static string Ruta => Path.Combine(Ajustes.Carpeta, "ytm.json"); const int Tope = 12_000_000;
+    static readonly int[] Puertos = int.TryParse(Environment.GetEnvironmentVariable("AURORA_PUERTO"), out int pp) ? new[] { pp } : new[] { 47831, 47832, 47833 }; static string Ruta => Path.Combine(Ajustes.Carpeta, "ytm.json"); const int Tope = 12_000_000;
     readonly CancellationTokenSource fin = new(); TcpListener oye; volatile WebSocket ws; readonly List<WebSocket> todos = new(); readonly SemaphoreSlim turno = new(1); // puede haber varios navegadores: manda el que esta tocando, o el primero que llego
     readonly ConcurrentDictionary<int, (Action<JsonElement> Parte, TaskCompletionSource<JsonElement> Fin, WebSocket De)> pend = new(); int n;
     public volatile bool Conectada, Leyendo, Sonando, Anuncio, Falta; public volatile int Puerto, Version; public bool? Sesion; public volatile string SuenaV = "", SuenaLista = "", Aviso = ""; public volatile List<ListaYt> Listas = new(); public volatile string ColaTitulo = ""; string colaDe = ""; // la lista que suena
     public sealed record Cinta(Pista Ahora, Pista Antes, List<Pista> Luego); readonly ConcurrentDictionary<WebSocket, Cinta> cintas = new(); /* la cola de verdad de cada pagina: vale con azar, radios y mezclas */ public Cinta Viva => ws is { } w && cintas.TryGetValue(w, out var c) ? c : null;
 
     string IServicio.Nombre => "YouTube Music"; string IServicio.Prefijo => "yt:"; bool IServicio.Conectada => Conectada; bool IServicio.Leyendo => Leyendo; bool IServicio.Sonando => Sonando; bool IServicio.Anuncio => Anuncio; bool IServicio.Falta => Falta; bool? IServicio.Sesion => Sesion; string IServicio.SuenaV => SuenaV; string IServicio.SuenaLista => SuenaLista; string IServicio.Aviso => Aviso; string IServicio.ColaTitulo => ColaTitulo; List<ListaYt> IServicio.Listas => Listas;
-    readonly HashSet<WebSocket> internos = new(); bool dentro; /// Con YouTube Music dentro de Aureola solo manda su propia ventana, no el navegador de fuera.
+    readonly HashSet<WebSocket> internos = new(); bool dentro; /// Con YouTube Music dentro de Aurora solo manda su propia ventana, no el navegador de fuera.
     public bool Dentro { get => dentro; set { lock (todos) { if (dentro == value) return; dentro = value; Repasar(); } } }
     void Repasar() { var q = dentro ? internos.LastOrDefault() : ws != null && !internos.Contains(ws) ? ws : todos.LastOrDefault(x => !internos.Contains(x)); if (q != ws) Elegir(q); }
 
-    /// Lo que cuenta el Brave de Aureola, y los botones que se le mandan.
+    /// Lo que cuenta el Brave de Aurora, y los botones que se le mandan.
     public event Action<JsonElement> Suena; public async void Mando(string que, object x) { var w = ws; if (w == null || !dentro) return; try { await turno.WaitAsync(); try { await w.SendAsync(JsonSerializer.SerializeToUtf8Bytes(new { t = "mando", que, x = x ?? 0 }), WebSocketMessageType.Text, true, fin.Token); } finally { turno.Release(); } } catch (Exception e) when (e is WebSocketException or IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException) { } }
 
     public Puente(bool oir = true)
@@ -51,7 +51,7 @@ public sealed class Puente : IServicio, IDisposable
             while (k < b.Length) { int r = await s.ReadAsync(b.AsMemory(k), lim.Token); if (r == 0) return; k += r; if (Encoding.ASCII.GetString(b, 0, k).Contains("\r\n\r\n")) break; }
             var lin = Encoding.ASCII.GetString(b, 0, k).Split("\r\n"); string H(string h) => lin.FirstOrDefault(l => l.StartsWith(h + ":", StringComparison.OrdinalIgnoreCase))?[(h.Length + 1)..].Trim(); string clave = H("Sec-WebSocket-Key");
             // Una pagina web no puede fingir este origen: el navegador lo pone el mismo.
-            if (!lin[0].StartsWith("GET /aureola ") || H("Origin") != "chrome-extension://" + Extension || H("Host") != "127.0.0.1:" + Puerto || clave == null) { await s.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), lim.Token); return; }
+            if (!lin[0].StartsWith("GET /aurora ") || H("Origin") != "chrome-extension://" + Extension || H("Host") != "127.0.0.1:" + Puerto || clave == null) { await s.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), lim.Token); return; }
             string ac = Convert.ToBase64String(SHA1.HashData(Encoding.ASCII.GetBytes(clave + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))); await s.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + ac + "\r\n\r\n"), lim.Token);
             using var w = WebSocket.CreateFromStream(s, new WebSocketCreationOptions { IsServer = true, KeepAliveInterval = TimeSpan.FromSeconds(25) }); lock (todos) todos.Add(w); // manda cuando diga de donde es
             try { await Oir(w); } finally { cintas.TryRemove(w, out _); lock (todos) { todos.Remove(w); internos.Remove(w); if (ws == w) { ws = null; Repasar(); if (ws == null) Elegir(null); } } foreach (var (p, x) in pend.ToArray()) if (x.De == w && pend.TryRemove(p, out _)) x.Fin.TrySetException(new IOException("El navegador se desconectó")); }

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Oye una sola aplicacion y sus procesos hijos (Windows 10 2004 o posterior): ni llamadas, ni juegos, ni avisos.
 sealed unsafe class SoloApp : IDisposable

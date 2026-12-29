@@ -1,6 +1,6 @@
 # Development notes
 
-Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D and DirectComposition. File, class and function names are in Spanish.
+Aurora is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D and DirectComposition. File, class and function names are in Spanish.
 
 ## Where things are
 
@@ -35,13 +35,13 @@ Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D
 
 ## Test modes
 
-These run without touching your settings. Set `AUREOLA_DATOS` to an empty folder first.
+These run without touching your settings. Set `AURORA_DATOS` to an empty folder first.
 
 | Command | What it does |
 |---|---|
-| `Aureola.exe --prueba-viva OUT COVER SCENE FROM TO FPS [LRC]` | Renders lyric frames as JPG. `SCENE` is 1 to 21, or 0 for all. `COVER` is an image, or `0` or `1` for a drawn one |
-| `Aureola.exe --prueba-luz OUT` | Renders every light style |
-| `Aureola.exe --prueba-buscaletra OUT LIST` | Checks which songs have timed lyrics. One `artist\|title\|seconds` per line |
-| `Aureola.exe --vida SECONDS OUT SCRIPT oculto` | Runs the whole app off-screen with a script from `Ensayo.cs`, such as `viva`, `dueto`, `acomodo` or `tropiezo` |
+| `Aurora.exe --prueba-viva OUT COVER SCENE FROM TO FPS [LRC]` | Renders lyric frames as JPG. `SCENE` is 1 to 21, or 0 for all. `COVER` is an image, or `0` or `1` for a drawn one |
+| `Aurora.exe --prueba-luz OUT` | Renders every light style |
+| `Aurora.exe --prueba-buscaletra OUT LIST` | Checks which songs have timed lyrics. One `artist\|title\|seconds` per line |
+| `Aurora.exe --vida SECONDS OUT SCRIPT oculto` | Runs the whole app off-screen with a script from `Ensayo.cs`, such as `viva`, `dueto`, `acomodo` or `tropiezo` |
 
-With `--vida`, `AUREOLA_FINGE="App|Artist|Title"` pretends that song is playing, `AUREOLA_SINTETICA=1` feeds it a synthetic beat, and `AUREOLA_CALLADA=1` keeps it silent.
+With `--vida`, `AURORA_FINGE="App|Artist|Title"` pretends that song is playing, `AURORA_SINTETICA=1` feeds it a synthetic beat, and `AURORA_CALLADA=1` keeps it silent.

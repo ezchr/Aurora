@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Linq;
 using System.Numerics;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Cinco colores de una portada, en OKLab, ordenados por tono para que el degradado no salte.
 public static class Paleta

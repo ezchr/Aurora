@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
-namespace Aureola;
+namespace Aurora;
 
 /// Las otras quince maneras de mostrar la letra. Cada una es una funcion del segundo de la cancion, como las cinco primeras.
 public sealed partial class LetraViva
@@ -73,7 +73,7 @@ public sealed partial class LetraViva
     {
         Color4(12, Hn(cV, 0.24f, 0.11f)); Color4(16, Hn(cV, 0.52f, 0.20f)); Color4(20, T(mono ? cO : cO, 0.80f, 0.15f)); Color4(24, default); M = Mv = Matrix4x4.Identity; const float cy = 384, R = 560, ro = 652; float gi = (float)((t * 1.9) % (Math.PI * 200)); pl = new(0, cy / 1080, R / 1080, gi);
         {   // titulo y artista, dando la vuelta con el disco
-            string q = ((can?.Titulo ?? "Aureola") + "   ·   " + (can?.Artista ?? "") + "   ·   ").ToUpperInvariant(); if (q.Length > 70) q = q[..70]; var mq = tipos.Medir(Gruesa, q); const float r2 = R * 0.79f, tq = 24; int ve = Math.Max(1, (int)(MathF.Tau * r2 / (mq.Ancho * tq))); float paso = MathF.Tau / ve; var bl = T(cO, 0.86f, 0.08f); for (int v = 0; v < ve; v++) for (int j = 0; j < q.Length; j++) { float a = gi + v * paso + mq.X[j] * tq / r2; var (x, y) = Giro(a); var p = new Vector3(MathF.Sin(a) * r2, cy - MathF.Cos(a) * r2, 0); if (p.Y < 560) Letra_(Gruesa, q[j], p, tq, x, y, bl, bl, 0.42f); }
+            string q = ((can?.Titulo ?? "Aurora") + "   ·   " + (can?.Artista ?? "") + "   ·   ").ToUpperInvariant(); if (q.Length > 70) q = q[..70]; var mq = tipos.Medir(Gruesa, q); const float r2 = R * 0.79f, tq = 24; int ve = Math.Max(1, (int)(MathF.Tau * r2 / (mq.Ancho * tq))); float paso = MathF.Tau / ve; var bl = T(cO, 0.86f, 0.08f); for (int v = 0; v < ve; v++) for (int j = 0; j < q.Length; j++) { float a = gi + v * paso + mq.X[j] * tq / r2; var (x, y) = Giro(a); var p = new Vector3(MathF.Sin(a) * r2, cy - MathF.Cos(a) * r2, 0); if (p.Y < 560) Letra_(Gruesa, q[j], p, tq, x, y, bl, bl, 0.42f); }
         }
         {   // el brazo, que apoya la aguja
             var me = T(cV, 0.86f, 0.02f); var ma = Hn(cV, 0.55f, 0.03f); var pi = new Vector2(842, 60 + 3 * MathF.Sin((float)t * 5)); var co = new Vector2(640, 330); var ag = new Vector2(365, 316 + 2 * MathF.Sin((float)t * 7)); for (int z = 0; z < 2; z++) { var d0 = z == 0 ? new Vector2(12, 20) : Vector2.Zero; float al = z == 0 ? 0.35f : 1; var a = z == 0 ? Negro : me; Punto(new(pi + d0, 0), 62, z == 0 ? Negro : Hn(cV, 0.30f, 0.03f), al); Punto(new(pi + d0, 0), 40, z == 0 ? Negro : ma, al); Raya(pi + d0, co + d0, 15, a, al); Raya(co + d0, ag + d0, 15, a, al); var u = Vector2.Normalize(ag - co); Raya(ag + d0, ag + u * 46 + d0, 34, z == 0 ? Negro : T(cO, 0.74f, 0.16f), al, 0, 7); }

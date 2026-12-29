@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Aureola;
+namespace Aurora;
 
 /// El volumen de lo que esta sonando, sea de quien sea: la plataforma de dentro, tu musica, o la app de fuera (el mismo control del mezclador de Windows).
 public sealed class Volumen : IDisposable
@@ -16,7 +16,7 @@ public sealed class Volumen : IDisposable
     public void Poner(float v)
     {
         v = Math.Clamp(v, 0, 1); if (v < 0.015f) v = 0; if (De is not { } de || ahora < 0) return; if (v > 0) antes = v; ahora = v; tocado = DateTime.UtcNow; guardar = 1;
-        if (de == "Aureola") pro.Volumen = aj.VolumenPropio = v; else if (de == "web") { aj.VolumenWeb = v; web.Volumen(v); } else { pide = v; try { hay.Release(); } catch (SemaphoreFullException) { } }
+        if (de == "Aurora") pro.Volumen = aj.VolumenPropio = v; else if (de == "web") { aj.VolumenWeb = v; web.Volumen(v); } else { pide = v; try { hay.Release(); } catch (SemaphoreFullException) { } }
     }
     public void Mover(float d) { if (ahora >= 0) Poner(MathF.Round((ahora + d) * 20) / 20); }
     /// Callar y volver a como estaba.
@@ -28,8 +28,8 @@ public sealed class Volumen : IDisposable
         {
             try
             {
-                string de = De; if (pide >= 0) { float v = pide; pide = -1; if (de is not (null or "web" or "Aureola")) Intermedio.Ajustar(de, v); }
-                else if ((DateTime.UtcNow - tocado).TotalSeconds > 1.2) { ahora = de switch { null => -1, "Aureola" => pro.Volumen, "web" => aj.VolumenWeb, _ => Intermedio.Real(de) }; if (guardar > 0) { guardar = 0; aj.Guardar(); } }
+                string de = De; if (pide >= 0) { float v = pide; pide = -1; if (de is not (null or "web" or "Aurora")) Intermedio.Ajustar(de, v); }
+                else if ((DateTime.UtcNow - tocado).TotalSeconds > 1.2) { ahora = de switch { null => -1, "Aurora" => pro.Volumen, "web" => aj.VolumenWeb, _ => Intermedio.Real(de) }; if (guardar > 0) { guardar = 0; aj.Guardar(); } }
             }
             catch (Exception e) { Diario.Apuntar("volumen", e); }
             try { await hay.WaitAsync(700, fin.Token); } catch (OperationCanceledException) { }

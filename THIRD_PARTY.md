@@ -1,6 +1,6 @@
 # Third-party components
 
-Aureola's own code is under the [MIT License](LICENSE). These parts belong to others and keep their own licenses.
+Aurora's own code is under the [MIT License](LICENSE). These parts belong to others and keep their own licenses.
 
 ## Libraries (downloaded from NuGet when you build)
 
@@ -20,7 +20,7 @@ Aureola's own code is under the [MIT License](LICENSE). These parts belong to ot
 | `voz.onnx` | Separates the vocals | [Spleeter](https://github.com/deezer/spleeter), Deezer Research, MIT |
 | `huella.onnx` | Turns a voice into a profile | CAM++ from [3D-Speaker](https://github.com/modelscope/3D-Speaker), Apache 2.0 |
 | `u2netp.onnx` | Cuts out stickers | [U²-Net](https://github.com/xuebinqin/U-2-Net), Apache 2.0 |
-| `voces.bin` | Calibrates voice profiles | Made for Aureola: overall averages from short clips of 24 singers. It holds no audio and no individual profile |
+| `voces.bin` | Calibrates voice profiles | Made for Aurora: overall averages from short clips of 24 singers. It holds no audio and no individual profile |
 
 `voz.onnx` and `huella.onnx` were converted to ONNX by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0).
 
