@@ -7,7 +7,7 @@ using Vortice.Direct3D11;
 using Vortice.DirectComposition;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 static class Win
 {
@@ -47,7 +47,7 @@ static class Win
 public sealed class Capa : Form
 {
     readonly bool encima; bool pasa = true, delante; public Action<Point> Pulsa, Mueve, Suelta, Derecho; public Action<int, bool> Gira;
-    public Capa(bool encima, Rectangle r) { this.encima = encima; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aurora"; Bounds = r; }
+    public Capa(bool encima, Rectangle r) { this.encima = encima; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aureola"; Bounds = r; }
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.Style = unchecked((int)0x80000000); c.ExStyle = 0x00200000 | 0x00080000 | 0x20 | 0x80 | 0x08000000 | (encima ? 8 : 0); return c; } }
     protected override void OnHandleCreated(EventArgs e)
@@ -106,7 +106,7 @@ public sealed class VentanaHoja : Form
 public sealed class Telon : Form
 {
     public Action<Keys> Tecla; public Action Salir; Point quieto; DateTime movido = DateTime.UtcNow; bool sinRaton;
-    public Telon(Rectangle r) { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aurora al frente"; Bounds = r; KeyPreview = true; SetStyle(ControlStyles.Opaque | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint, true); }
+    public Telon(Rectangle r) { FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aureola al frente"; Bounds = r; KeyPreview = true; SetStyle(ControlStyles.Opaque | ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint, true); }
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.Style = unchecked((int)0x80000000); c.ExStyle = 0x00200000 | 0x80 | 8 | (Win.SinFoco ? 0x08000000 : 0); return c; } }
     protected override bool ShowWithoutActivation => Win.SinFoco;
     protected override void OnPaintBackground(PaintEventArgs e) { }
@@ -124,7 +124,7 @@ public sealed class CapaFondo : Form
     delegate bool Mira(nint h, nint l); [DllImport("user32.dll")] static extern bool EnumWindows(Mira f, nint l);
     public CapaFondo(Rectangle r, bool lejos)
     {
-        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aurora fondo"; Bounds = r; nint h = Handle, pm = Win.FindWindow("Progman", null); Win.SetLayeredWindowAttributes(h, 0, 255, 2); var vi = SystemInformation.VirtualScreen; int x = r.X - vi.X + (lejos ? 12000 : 0), y = r.Y - vi.Y;
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; Text = "Aureola fondo"; Bounds = r; nint h = Handle, pm = Win.FindWindow("Progman", null); Win.SetLayeredWindowAttributes(h, 0, 255, 2); var vi = SystemInformation.VirtualScreen; int x = r.X - vi.X + (lejos ? 12000 : 0), y = r.Y - vi.Y;
         SendMessageTimeoutW(pm, 0x052C, 0xD, 1, 0, 1000, out _); nint def = FindWindowEx(pm, 0, "SHELLDLL_DefView", null);
         iconos = def; Win.SetLong(h, -16, 0x40000000); // tiene que ser hija de verdad para respetar el orden
         if (def != 0) { SetParent(h, pm); SetWindowPos(h, def, x, y, r.Width, r.Height, 0x10); } // Windows 11 actual: justo debajo de los iconos
@@ -134,7 +134,7 @@ public sealed class CapaFondo : Form
     /// Si algo la subio por delante de los iconos, la devuelve a su sitio.
     public void Asentar() { if (iconos == 0) return; for (nint q = GetWindow(Handle, 3); q != 0; q = GetWindow(q, 3)) if (q == iconos) return; SetWindowPos(Handle, iconos, 0, 0, 0, 0, 0x13); }
     /// Que hay de arriba a abajo dentro del escritorio (para comprobar que los iconos quedan delante).
-    public string Orden() { var s = new System.Text.StringBuilder(); for (nint q = GetWindow(GetWindow(Handle, 0), 0); q != 0; q = GetWindow(q, 2)) { var c = new char[64]; int n = Win.GetClassName(q, c, 64); s.Append(q == Handle ? "[AURORA] " : new string(c, 0, n) + " "); } return s.ToString(); }
+    public string Orden() { var s = new System.Text.StringBuilder(); for (nint q = GetWindow(GetWindow(Handle, 0), 0); q != 0; q = GetWindow(q, 2)) { var c = new char[64]; int n = Win.GetClassName(q, c, 64); s.Append(q == Handle ? "[AUREOLA] " : new string(c, 0, n) + " "); } return s.ToString(); }
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams { get { var c = base.CreateParams; c.Style = unchecked((int)0x80000000); c.ExStyle = 0x00200000 | 0x00080000 | 0x20 | 0x80 | 0x08000000; return c; } }
     protected override void OnPaintBackground(PaintEventArgs e) { }

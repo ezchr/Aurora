@@ -11,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NAudio.Wave;
 
-namespace Aurora;
+namespace Aureola;
 
 public sealed class Cantante { public long Id { get; set; } public string Nombre { get; set; } = ""; public volatile string Foto = ""; public volatile float[] Huella; }
 
@@ -62,11 +62,11 @@ public sealed class Dueto
 public sealed class Voces : IDisposable
 {
     readonly Musica mus; readonly Ajustes aj; volatile Dueto actual; public Dueto Ahora => actual; volatile bool fin; string de = ""; Letra deL; readonly object k = new(); readonly HashSet<string> sinSuerte = new(); static readonly string dir = Path.Combine(Ajustes.Carpeta, "voces"); double visto; int guardadas; volatile bool nueva = true; // falsa mientras queden lineas aprendidas con la version anterior
-    static readonly HttpClient web = Web_(); static HttpClient Web_() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aurora/0.1"); return h; }
+    static readonly HttpClient web = Web_(); static HttpClient Web_() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(12) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aureola/0.1"); return h; }
     public Voces(Musica m, Ajustes a) { mus = m; aj = a; new Thread(() => { while (!fin) { try { Paso(); } catch (Exception e) { Diario.Apuntar("voces", e); Thread.Sleep(3000); } Thread.Sleep(90); } }) { IsBackground = true, Name = "voces", Priority = ThreadPriority.BelowNormal }.Start(); }
     public bool Quiere => aj.Fondo == 4 && !aj.EscenasFuera.Contains(LetraViva.Dueto_) && Voz.Hay;
     public bool Escucha => Quiere && (actual is not { } d || d.Quien.Length > 1 && d.Oidas < d.Total); // hace falta oir solo a la app de musica
-    public string Estado { get { var d = actual; if (Voz.Falta) return "Falta «Visual C++» de Microsoft, gratis. Instálalo y reinicia Aurora."; if (!Quiere) return "Apagado"; if (mus.Actual == null) return "No suena nada"; if (mus.Letra == null) return "Esta canción no tiene letra con tiempos"; if (d == null) return de == "" ? "" : "Mirando quién canta…"; if (d.Quien.Length < 2) return "Esta canción es de una sola voz"; string q = string.Join(" y ", d.Quien.Select(x => x.Nombre)); return d.AMano ? $"{q}: a mano, solo cambia donde tú digas" : !d.Sabe ? $"{q}: aprendiendo cómo suenan…" : d.Oidas < d.Total * 0.97 ? $"{q}: {d.Oidas} de {d.Total} líneas reconocidas" : $"{q}: canción aprendida"; } }
+    public string Estado { get { var d = actual; if (Voz.Falta) return "Falta «Visual C++» de Microsoft, gratis. Instálalo y reinicia Aureola."; if (!Quiere) return "Apagado"; if (mus.Actual == null) return "No suena nada"; if (mus.Letra == null) return "Esta canción no tiene letra con tiempos"; if (d == null) return de == "" ? "" : "Mirando quién canta…"; if (d.Quien.Length < 2) return "Esta canción es de una sola voz"; string q = string.Join(" y ", d.Quien.Select(x => x.Nombre)); return d.AMano ? $"{q}: a mano, solo cambia donde tú digas" : !d.Sabe ? $"{q}: aprendiendo cómo suenan…" : d.Oidas < d.Total * 0.97 ? $"{q}: {d.Oidas} de {d.Total} líneas reconocidas" : $"{q}: canción aprendida"; } }
 
     // ---- el reloj: que muestra de la cinta es que segundo de la cancion ----
     Cinta cinta; double ancla = double.NaN, desde = 1e9, t; string claveR = ""; bool suena;

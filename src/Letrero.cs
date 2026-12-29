@@ -10,7 +10,7 @@ using Vortice.Direct3D11;
 using Vortice.DirectWrite;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 public enum Comp { Karaoke, Linea, Pila, Escalera, Sueltas, Una, Arco, Cinta, Columna }
 public enum Entra { Sube, Golpe, Barre, Niebla, Teclea, Cae, Gira, Rebota, Zoom, Estira }

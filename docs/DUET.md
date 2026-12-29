@@ -6,9 +6,9 @@ Duet is an automatic estimate, so some lines may show up under the wrong singer.
 
 ## Steps
 
-1. **Finding the singers.** For songs credited to two or more artists, Aurora looks up the song in Deezer's public catalog to get each singer's name and photo.
+1. **Finding the singers.** For songs credited to two or more artists, Aureola looks up the song in Deezer's public catalog to get each singer's name and photo.
 2. **Learning each voice.** It downloads up to five 30-second previews of each artist's solo songs from Deezer (or Apple, if Deezer has too few), turns them into a voice profile, which is a list of numbers, and deletes the clips.
-3. **Matching each line.** The lyrics and their timing come from LRCLIB. While the song plays, Aurora separates the vocals from the music and compares each line with those profiles. In automatic mode, a line can change sides once while it is being sung, if the match is clear.
+3. **Matching each line.** The lyrics and their timing come from LRCLIB. While the song plays, Aureola separates the vocals from the music and compares each line with those profiles. In automatic mode, a line can change sides once while it is being sung, if the match is clear.
 
 ## What to expect
 
@@ -21,8 +21,8 @@ In our own tests on 30-second clips of 11 real duets, it placed 71 of 72 lines o
 
 ## Privacy
 
-Audio is analyzed on your PC. It is never uploaded or saved. Aurora listens to your music app, not the microphone; if Windows can't isolate that app, it uses all of the PC's sound output. Only song details (artist, title and length) are sent to LRCLIB, Deezer and Apple. Voice profiles, photos and results stay in the app's data folder.
+Audio is analyzed on your PC. It is never uploaded or saved. Aureola listens to your music app, not the microphone; if Windows can't isolate that app, it uses all of the PC's sound output. Only song details (artist, title and length) are sent to LRCLIB, Deezer and Apple. Voice profiles, photos and results stay in the app's data folder.
 
 ## Credits
 
-Names, photos, previews and lyrics belong to their owners. Aurora is not affiliated with or endorsed by the artists, Deezer, Apple, LRCLIB or Spotify.
+Names, photos, previews and lyrics belong to their owners. Aureola is not affiliated with or endorsed by the artists, Deezer, Apple, LRCLIB or Spotify.

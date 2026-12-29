@@ -13,7 +13,7 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Piezas de cristal sobre el fondo: sabe que hay detras (el video, la portada o el fondo de Windows) y lo dobla y desenfoca.
 public sealed class Cristal : IDisposable

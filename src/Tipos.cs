@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Letras como mapas de distancia: cada una se calcula una vez, aparte, y queda nitida a cualquier tamano, girada, en perspectiva o borrosa a proposito.
 public sealed class Tipos : IDisposable

@@ -7,7 +7,7 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 public sealed class AjusteLuz { public int Estilo, Zona; public float Grosor = 0.45f, Brillo = 0.75f, Chispas = 0.6f; }
 

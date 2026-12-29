@@ -13,15 +13,15 @@ using Windows.Media;
 using Windows.Media.Playback;
 using Windows.Storage.Streams;
 
-namespace Aurora;
+namespace Aureola;
 
-/// De donde sale la musica cuando Aurora la toca ella misma.
+/// De donde sale la musica cuando Aureola la toca ella misma.
 public sealed record Sitio(string Id, string Nombre, string Nota, string Casa, string Busca, string Dominio, Color Tinte, string Letra);
 
-/// La web oficial de cada plataforma, dentro de Aurora y con la cuenta de cada quien. Vive en una ventana que se puede ver o esconder; la musica sigue.
+/// La web oficial de cada plataforma, dentro de Aureola y con la cuenta de cada quien. Vive en una ventana que se puede ver o esconder; la musica sigue.
 public sealed class Web : IDisposable
 {
-    public const string Propia = "aurora.example"; // direccion inventada que solo existe dentro de Aurora
+    public const string Propia = "aureola.example"; // direccion inventada que solo existe dentro de Aureola
     public static readonly Sitio[] Sitios = {
         new("ytm", "YouTube Music", "Tus listas y la búsqueda salen aquí mismo. Se puede usar sin cuenta.", "https://music.youtube.com/", "https://music.youtube.com/search?q=", "music.youtube.com", Color.FromArgb(255, 84, 84), "Y"),
         new("spotify", "Spotify", "Con tu cuenta, gratis o Premium. Tus listas y la búsqueda salen aquí mismo.", "https://open.spotify.com/", "https://open.spotify.com/search/", "open.spotify.com", Color.FromArgb(88, 214, 141), "S"),
@@ -36,10 +36,10 @@ public sealed class Web : IDisposable
     /// Lo que suena en la web, tal como ella lo cuenta.
     public sealed class Dato { public string Titulo = "", Artista = "", Album = "", Foto = "", Uri = "", Lista = ""; public double Dur, Pos; public DateTime En = DateTime.UtcNow, Empezo; public bool Toca, Medio, Anuncio; public Pista Antes; public List<Pista> Luego = new(); public Dato Tapado() { var d = (Dato)MemberwiseClone(); d.Titulo = "Anuncio"; d.Artista = d.Foto = ""; d.Anuncio = true; return d; } }
 
-    readonly Ajustes aj; readonly Icon ico; readonly int lejos; readonly bool muda; VentanaWeb v; Sitio puesto; CoreWebView2Environment env; int caidas, vez; Brave bv; Puente puente; /// El enlace con la extension: por ahi habla el Brave de Aurora.
+    readonly Ajustes aj; readonly Icon ico; readonly int lejos; readonly bool muda; VentanaWeb v; Sitio puesto; CoreWebView2Environment env; int caidas, vez; Brave bv; Puente puente; /// El enlace con la extension: por ahi habla el Brave de Aureola.
     public Puente Puente { get => puente; set { puente = value; puente.Suena += j => EnHilo(() => { if (bv != null && puesto?.Id == "ytm") Contar(j, puesto); }); } } bool contesta; (string V, string L) ultima = ("", ""); public bool EnBrave => bv != null; public nint AsaBrave => bv?.Asa ?? 0; public bool PuedeBrave => Brave.Ruta != null; readonly Control hilo; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; string publicado = "";
     public volatile Dato Ahora; public volatile string Estado = ""; public event Action Cambio; public sealed record Fila(Pista Ahora, Pista Antes, List<Pista> Luego, DateTime En, bool Anuncio = false); public volatile Fila Cola; /* la cola que cuenta la propia plataforma */ public event Action<JsonElement> Aparte; /* mensajes del reproductor de Spotify */ public event Action<JsonElement> Pide; /* lo que contesta pide_spotify.js */ public Func<string, bool> Toma; /* quien lleva una lista propia atiende antes el anterior y el siguiente */ public Sitio Puesto => puesto; public int Pid { get; private set; } public nint Asa => v?.Handle ?? 0; public WebView2 Vista => v?.W;
-    static readonly bool SinPublicar = Environment.GetEnvironmentVariable("AURORA_CALLADA") == "1"; /* ensayos con Aurora abierta: que la de verdad no vea la de prueba */ static readonly bool Ensayando = Environment.GetEnvironmentVariable("AURORA_WEB") != null; static string Carpeta => Path.Combine(Ajustes.Carpeta, "web"); static readonly string Paginas = Environment.GetEnvironmentVariable("AURORA_WEB") ?? Path.Combine(AppContext.BaseDirectory, "web");
+    static readonly bool SinPublicar = Environment.GetEnvironmentVariable("AUREOLA_CALLADA") == "1"; /* ensayos con Aureola abierta: que la de verdad no vea la de prueba */ static readonly bool Ensayando = Environment.GetEnvironmentVariable("AUREOLA_WEB") != null; static string Carpeta => Path.Combine(Ajustes.Carpeta, "web"); static readonly string Paginas = Environment.GetEnvironmentVariable("AUREOLA_WEB") ?? Path.Combine(AppContext.BaseDirectory, "web");
 
     public Web(Ajustes aj, Icon ico, int lejos, bool muda, Control hilo)
     {
@@ -48,7 +48,7 @@ public sealed class Web : IDisposable
     }
     void EnHilo(Action a) { try { if (hilo.InvokeRequired) hilo.BeginInvoke(a); else a(); } catch (InvalidOperationException) { } }
 
-    /// Cambia de plataforma. "" = ninguna, como antes: Aurora acompana a la app que uses.
+    /// Cambia de plataforma. "" = ninguna, como antes: Aureola acompana a la app que uses.
     public void Usar(string id) => EnHilo(async () =>
     {
         var s = De(id); if (s == puesto && (s == null || v != null || bv != null)) return; puesto = s; int yo = ++vez; Cerrar(); aj.Plataforma = s?.Id ?? ""; aj.Guardar(); if (s == null) { Estado = ""; Cambio?.Invoke(); return; }
@@ -86,7 +86,7 @@ public sealed class Web : IDisposable
         if (Ensayando && s.Id != "sdk") c.SetVirtualHostNameToFolderMapping(Propia, Paginas, CoreWebView2HostResourceAccessKind.Allow);
         if (s.Id == "sdk") { c.SetVirtualHostNameToFolderMapping(Propia, Paginas, CoreWebView2HostResourceAccessKind.DenyCors); c.NewWindowRequested += (_, a) => { a.Handled = true; if (a.Uri.StartsWith("https://open.spotify.com/")) Hoja.AbrirFuera(a.Uri); }; } else { if (s.Id == "spotify") await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "cola_spotify.js"))); await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "adaptador.js"))); if (s.Id == "spotify") await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "pide_spotify.js"))); await c.AddScriptToExecuteOnDocumentCreatedAsync(File.ReadAllText(Path.Combine(Paginas, "cuenta.js"))); }
         if (s.Id == "ytm") try { await c.Profile.AddBrowserExtensionAsync(Path.Combine(AppContext.BaseDirectory, "extension")); } catch (Exception e) { Diario.Apuntar("extension dentro", e); }
-        if (yo != vez) return; c.DOMContentLoaded += (_, _) => { if (aj.VolumenWeb != 1) Mandar("volumen", aj.VolumenWeb); if (factor != 1) Mandar("factor", factor); }; c.Navigate(Environment.GetEnvironmentVariable("AURORA_IR") ?? s.Casa); Estado = ""; x.Acostar();
+        if (yo != vez) return; c.DOMContentLoaded += (_, _) => { if (aj.VolumenWeb != 1) Mandar("volumen", aj.VolumenWeb); if (factor != 1) Mandar("factor", factor); }; c.Navigate(Environment.GetEnvironmentVariable("AUREOLA_IR") ?? s.Casa); Estado = ""; x.Acostar();
     }
     void Cerrar() { Cuenta = null; Cola = null; Ahora = null; Pid = 0; factor = Confirmado = 1; Publicar(); if (bv != null) { var y = bv; bv = null; y.Dispose(); } if (v == null) return; var x = v; v = null; x.Dispose(); }
 
@@ -130,18 +130,18 @@ public sealed class Web : IDisposable
     public void Buscar(string texto) { if (puesto?.Busca is { } b) IrA(b + Uri.EscapeDataString(texto)); }
     /// Ensena una pagina de la plataforma. En Spotify se cambia sin recargar, para no cortar lo que suena.
     public void IrA(string url) { if (puesto?.Id == "spotify" && Ahora != null) { Mandar("ruta", url.Replace("https://open.spotify.com", "")); Ensenar(); } else Ensenar(url); }
-    /// Cierra la sesion de esta plataforma en Aurora: se borra todo lo que guardo en esta PC.
+    /// Cierra la sesion de esta plataforma en Aureola: se borra todo lo que guardo en esta PC.
     public void Olvidar() => EnHilo(async () => { if (bv != null) { vez++; Cerrar(); puesto = null; Brave.Olvidar(); Usar("ytm"); return; } try { if (v?.W.CoreWebView2 is { } c) { await c.Profile.ClearBrowsingDataAsync(); c.Navigate(puesto.Casa); } } catch (Exception e) { Diario.Apuntar("olvidar", e); } });
     /// Vuelve a cargar la pagina de casa (tras entrar o salir de la cuenta).
     public void Reabrir() => EnHilo(() => { if (v?.W.CoreWebView2 is { } c) { Ahora = null; Publicar(); c.Navigate(puesto.Casa); Cambio?.Invoke(); } });
-    float factor = 1; public float Confirmado { get; private set; } = 1; /* el volumen interno que la pagina dice tener ya; 0 = no se sabe */ /// Baja el volumen dentro de la web mientras Aurora saca el sonido ya mezclado. Falso si esa web no se deja.
+    float factor = 1; public float Confirmado { get; private set; } = 1; /* el volumen interno que la pagina dice tener ya; 0 = no se sabe */ /// Baja el volumen dentro de la web mientras Aureola saca el sonido ya mezclado. Falso si esa web no se deja.
     public bool Factor(float f) { if (f != 1 && (puesto?.Id == "sdk" || Ahora?.Medio != true)) return false; factor = f; Mandar("factor", f); return true; }
     public void Volumen(float x) => Mandar("volumen", x);
     /// Con todo quieto, que ocupe menos memoria.
     public void Reposo(bool si) => EnHilo(() => { try { if (v?.W.CoreWebView2 is { } c) { var q = si && !v.Visible ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; if (c.MemoryUsageTargetLevel != q) c.MemoryUsageTargetLevel = q; } } catch (Exception e) { Diario.Apuntar("reposo", e); } });
     public long Memoria(bool real = false) { long m = 0; try { if (env != null) foreach (var i in env.GetProcessInfos()) try { using var p = Process.GetProcessById(i.ProcessId); m += real ? p.WorkingSet64 : p.PrivateMemorySize64; } catch (ArgumentException) { } } catch (Exception) { } return m >> 20; }
 
-    /// Las teclas de musica del teclado y el control de Windows ven a Aurora.
+    /// Las teclas de musica del teclado y el control de Windows ven a Aureola.
     void Publicar()
     {
         if (SinPublicar) return;
@@ -155,7 +155,7 @@ public sealed class Web : IDisposable
     public bool EsMia(string titulo) => Ahora is { } d && d.Titulo == titulo;
     int navegador;
     public void Dispose() { vez++; Cerrar(); st.IsEnabled = false; mp.Dispose(); Rematar(); }
-    /// Al salir, su navegador se cierra solo; pero a veces se queda vivo sin nadie que lo use. Se le da un momento y, si sigue ahi, se cierra. Es solo el de Aurora.
+    /// Al salir, su navegador se cierra solo; pero a veces se queda vivo sin nadie que lo use. Se le da un momento y, si sigue ahi, se cierra. Es solo el de Aureola.
     void Rematar()
     {
         if (navegador == 0) return; try { using var p = Process.GetProcessById(navegador); if (!p.ProcessName.StartsWith("msedgewebview2", StringComparison.OrdinalIgnoreCase)) return; for (int i = 0; i < 60 && !p.HasExited; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(50); } if (!p.HasExited) { p.Kill(true); Diario.Apuntar("el navegador de la plataforma no se cerraba: cerrado"); } } catch (ArgumentException) { } catch (Exception e) { Diario.Apuntar("cerrar el navegador", e); }
@@ -168,7 +168,7 @@ public sealed class VentanaWeb : Form
     public readonly WebView2 W = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(22, 21, 28) }; readonly int lejos; Rectangle sitio;
     public VentanaWeb(Sitio s, Icon ico, int lejos)
     {
-        this.lejos = lejos; Text = "Aurora · " + s.Nombre; Icon = ico; BackColor = Color.FromArgb(22, 21, 28); AutoScaleMode = AutoScaleMode.None; StartPosition = FormStartPosition.Manual; MinimumSize = new Size(560, 420); float e = DeviceDpi / 96f; var a = Screen.PrimaryScreen.WorkingArea; int w = Math.Min(a.Width - 60, (int)(1180 * e)), h = Math.Min(a.Height - 60, (int)(780 * e)); sitio = new Rectangle(a.Left + (a.Width - w) / 2 + lejos, a.Top + (a.Height - h) / 2, w, h); Controls.Add(W); int si = 1; Win.DwmSetWindowAttribute(Handle, 20, ref si, 4);
+        this.lejos = lejos; Text = "Aureola · " + s.Nombre; Icon = ico; BackColor = Color.FromArgb(22, 21, 28); AutoScaleMode = AutoScaleMode.None; StartPosition = FormStartPosition.Manual; MinimumSize = new Size(560, 420); float e = DeviceDpi / 96f; var a = Screen.PrimaryScreen.WorkingArea; int w = Math.Min(a.Width - 60, (int)(1180 * e)), h = Math.Min(a.Height - 60, (int)(780 * e)); sitio = new Rectangle(a.Left + (a.Width - w) / 2 + lejos, a.Top + (a.Height - h) / 2, w, h); Controls.Add(W); int si = 1; Win.DwmSetWindowAttribute(Handle, 20, ref si, 4);
     }
     protected override bool ShowWithoutActivation => true;
     /// El navegador necesita haber estado a la vista una vez: nace fuera de la pantalla.

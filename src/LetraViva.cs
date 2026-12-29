@@ -12,7 +12,7 @@ using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
-namespace Aurora;
+namespace Aureola;
 
 /// La letra llena la pantalla. Veinte escenas que se turnan (las cinco primeras aqui; las demas, en Escenas.cs), todas con los colores de la portada.
 /// Todo se calcula a partir del segundo de la cancion: se puede saltar, pausar o volver atras y siempre sale lo mismo.

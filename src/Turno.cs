@@ -7,9 +7,9 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Aurora;
+namespace Aureola;
 
-/// Spotify con la cuenta de cada quien, manejado desde Aurora: buscar, poner una cancion, abrir una lista y leerla entera.
+/// Spotify con la cuenta de cada quien, manejado desde Aureola: buscar, poner una cancion, abrir una lista y leerla entera.
 /// Todo pasa por su propia pagina, que sigue escondida: se le pide con pide_spotify.js y contesta por el mismo camino.
 public sealed class SpotifyWeb : IServicio
 {
@@ -103,7 +103,7 @@ public sealed class SpotifyWeb : IServicio
     }
 }
 
-/// Una lista tuya puesta en Spotify cancion a cancion: Aurora lleva el orden y le pide a Spotify cada una justo cuando acaba la anterior.
+/// Una lista tuya puesta en Spotify cancion a cancion: Aureola lleva el orden y le pide a Spotify cada una justo cuando acaba la anterior.
 public sealed class Turno : IDisposable
 {
     readonly SpotifyWeb sp; readonly Web web; readonly Biblioteca bib; readonly Timer reloj; readonly object k = new(); List<Pista> cola = new(); int va = -1, gen, fallos, dentro; bool viva, pedida, vista, preparando; string sueTit = "", sueArt = "", pagina = ""; /* pagina: el titulo exacto que le da Spotify a la que se pidio */ double resta = 99; DateTime puesta, fin;

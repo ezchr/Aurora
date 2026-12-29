@@ -1,8 +1,8 @@
-# Aurora
+# Aureola
 
 Ilumina los bordes de tu pantalla de Windows al ritmo de la música, y añade letra animada, un reproductor de escritorio y fondos vivos.
 
-**[Descargar para Windows](https://github.com/ezchr/Aurora/releases/latest)** · [English](README.md)
+**[Descargar para Windows](https://github.com/ezchr/Aureola/releases/latest)** · [English](README.md)
 
 ![Nueve de las escenas de letra animada](docs/scenes.jpg)
 
@@ -18,26 +18,26 @@ Ilumina los bordes de tu pantalla de Windows al ritmo de la música, y añade le
 - **Stickers:** convierte cualquier imagen en un sticker que baila con la música. El fondo se quita en tu PC.
 - **Sonido:** ecualizador de 10 bandas, 18 ajustes listos y efectos como graves, sala, 8D, lo-fi, tono y quitar la voz, para la app que esté sonando.
 - **Biblioteca:** búsqueda, listas, me gusta, historial y lo más oído. Copia listas de Spotify con las mismas canciones, orden y portada.
-- **Extras:** ocultar Aurora en capturas y grabaciones, apagar la luz a pantalla completa, iniciar con Windows.
+- **Extras:** ocultar Aureola en capturas y grabaciones, apagar la luz a pantalla completa, iniciar con Windows.
 
 ![Dieciséis de los estilos de luz](docs/lights.jpg)
 
 ## De dónde sale la música
 
-Aurora acompaña a la app de música que ya uses y no hace caso de videos ni de otros sonidos. Del navegador acepta las canciones que traen el nombre de su disco. Qué apps cuentan se elige en **Sistema**.
+Aureola acompaña a la app de música que ya uses y no hace caso de videos ni de otros sonidos. Del navegador acepta las canciones que traen el nombre de su disco. Qué apps cuentan se elige en **Sistema**.
 
 También puede tocar ella misma. La primera vez pregunta dónde escuchas música y abre la página para iniciar sesión:
 
 - **Tus archivos:** MP3, M4A, FLAC, WAV, WMA y AAC, con control de velocidad.
-- **YouTube Music:** búsqueda y listas dentro de Aurora. Una extensión opcional conecta el que tengas abierto en tu navegador.
-- **Spotify:** búsqueda y listas dentro de Aurora, con su reproductor web.
+- **YouTube Music:** búsqueda y listas dentro de Aureola. Una extensión opcional conecta el que tengas abierto en tu navegador.
+- **Spotify:** búsqueda y listas dentro de Aureola, con su reproductor web.
 - **SoundCloud, Amazon Music, Apple Music y Deezer:** con sus propios reproductores web.
-- **Spotify Premium:** búsqueda, listas y cola dentro de Aurora, con tu propio Client ID de Spotify. En este modo no hay letra ni video.
+- **Spotify Premium:** búsqueda, listas y cola dentro de Aureola, con tu propio Client ID de Spotify. En este modo no hay letra ni video.
 
 ## Instalar
 
-1. Baja el zip de [Releases](https://github.com/ezchr/Aurora/releases/latest) y descomprímelo.
-2. Abre `Open Aurora.cmd`. Aurora aparece junto al reloj de Windows.
+1. Baja el zip de [Releases](https://github.com/ezchr/Aureola/releases/latest) y descomprímelo.
+2. Abre `Open Aureola.cmd`. Aureola aparece junto al reloj de Windows.
 
 La app no está firmada. Si Windows te avisa, elige **Más información** y luego **Ejecutar de todas formas**.
 
@@ -62,20 +62,20 @@ La pestaña **Guía** de la app explica cómo se usa.
 
 ## Privacidad
 
-Sin cuenta de Aurora, anuncios ni estadísticas de uso. El sonido se analiza en tu PC y nunca se sube, y el micrófono no se usa.
+Sin cuenta de Aureola, anuncios ni estadísticas de uso. El sonido se analiza en tu PC y nunca se sube, y el micrófono no se usa.
 
-Para encontrar letras, videos, portadas y cantantes, Aurora envía datos de la canción a LRCLIB y a Apple, y a Deezer si Dueto está encendido. Apple también recibe lo que buscas en la biblioteca, o Spotify si tocas desde él, y Spotify recibe identificadores de canciones si usas Spotify o Rustify. Dos opciones para el navegador vienen apagadas porque envían títulos: la letra para videos (a LRCLIB y a Apple) y comprobar si algo es una canción publicada (a Apple y a Deezer).
+Para encontrar letras, videos, portadas y cantantes, Aureola envía datos de la canción a LRCLIB y a Apple, y a Deezer si Dueto está encendido. Apple también recibe lo que buscas en la biblioteca, o Spotify si tocas desde él, y Spotify recibe identificadores de canciones si usas Spotify o Rustify. Dos opciones para el navegador vienen apagadas porque envían títulos: la letra para videos (a LRCLIB y a Apple) y comprobar si algo es una canción publicada (a Apple y a Deezer).
 
-**Nunca compartas la carpeta `datos`: guarda tus sesiones iniciadas.** Está junto a la app, o en `%LOCALAPPDATA%\Aurora` si ahí no se puede escribir.
+**Nunca compartas la carpeta `datos`: guarda tus sesiones iniciadas.** Está junto a la app, o en `%LOCALAPPDATA%\Aureola` si ahí no se puede escribir.
 
 ## Compilar
 
 Necesitas el [SDK de .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```powershell
-git clone https://github.com/ezchr/Aurora.git
-cd Aurora
-.\build.ps1            # app\Aurora.exe
+git clone https://github.com/ezchr/Aureola.git
+cd Aureola
+.\build.ps1            # app\Aureola.exe
 .\build.ps1 -Release   # zip que funciona en cualquier PC, en release\
 ```
 
@@ -85,7 +85,7 @@ Las [notas de desarrollo](docs/DEVELOPMENT.md), en inglés, explican cómo está
 
 Usas cada servicio de música con tu propia cuenta y según sus normas. Dos funciones pueden dejar de servir o no estar permitidas por el servicio: tocar YouTube Music en una ventana aparte de Brave con su bloqueo de anuncios (se apaga en **Plataformas**), y usar el reproductor web de Spotify para leer y poner tus listas.
 
-Aurora no está afiliada a ningún servicio ni artista. Los nombres, portadas, fotos, avances y letras son de sus dueños.
+Aureola no está afiliada a ningún servicio ni artista. Los nombres, portadas, fotos, avances y letras son de sus dueños.
 
 ## Licencia
 

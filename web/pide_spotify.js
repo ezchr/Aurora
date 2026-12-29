@@ -1,7 +1,7 @@
-// Lo que Aurora le pide a la página de Spotify: buscar una canción, abrirla y darle a reproducir, y leer una lista entera.
+// Lo que Aureola le pide a la página de Spotify: buscar una canción, abrirla y darle a reproducir, y leer una lista entera.
 // Usa los mismos botones y las mismas páginas que usarías tú, con tu sesión tal como está. No ve contraseñas ni llaves, y los anuncios suenan como siempre.
 (() => {
-  if (window.top !== window || window.__auroraPide) return; const canal = window.chrome?.webview || window.__auroraCanal, W = window.__auroraWeb, C = window.__auroraCola; if (!canal || !W?.mira || !C?.oyen) return; window.__auroraPide = true;
+  if (window.top !== window || window.__aureolaPide) return; const canal = window.chrome?.webview || window.__aureolaCanal, W = window.__aureolaWeb, C = window.__aureolaCola; if (!canal || !W?.mira || !C?.oyen) return; window.__aureolaPide = true;
   const q = s => document.querySelector(s), qs = s => [...document.querySelectorAll(s)], duerme = ms => new Promise(r => setTimeout(r, ms)), corto = (s, n = 300) => String(s ?? '').slice(0, n), ya = () => performance.now();
   const camino = () => location.pathname.replace(/^\/intl-[a-z-]+(?=\/|$)/i, '') || '/', boton = () => q('main [data-testid="action-bar-row"] [data-testid="play-button"]'), titulo = () => q('main [data-testid="entityTitle"]')?.innerText || '';
   const ruta = p => { if (decodeURI(camino()) === decodeURI(p)) return false; history.pushState({}, '', p); window.dispatchEvent(new PopStateEvent('popstate', { state: {} })); return true; };
@@ -63,7 +63,7 @@
   const FILA = 'main [role="row"][aria-rowindex] [data-testid="tracklist-row"]', firma = () => qs(FILA + ' a[href*="/track/"]').slice(0, 4).map(a => a.href).join();
   const paginaDe = id => { const alli = decodeURI(camino()) === '/' + id, t0 = titulo(), f0 = firma(); let hueco = alli || !q(FILA); return () => { const f = q(FILA); if (!f) { hueco = true; return null; } return decodeURI(camino()) === '/' + id && (hueco || titulo() !== t0 && firma() !== f0) ? f : null; }; };
   /** La caja que se desplaza y contiene la lista. */
-  const caja = () => { const m = q('main'); return m?.closest('[data-overlayscrollbars-viewport]') || qs('[data-overlayscrollbars-viewport]').find(e => m && e.contains(m)) || q('[data-aurora-caja]'); };
+  const caja = () => { const m = q('main'); return m?.closest('[data-overlayscrollbars-viewport]') || qs('[data-overlayscrollbars-viewport]').find(e => m && e.contains(m)) || q('[data-aureola-caja]'); };
   function haciaFila(i) { const c = caja(), l = q('main [data-testid="playlist-tracklist"], main [data-testid="track-list"]'), f = q('main [role="row"] [data-testid="tracklist-row"]')?.parentElement; if (!c || !l) return; const alto = f?.offsetHeight || 56; c.scrollTop = l.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop + Math.max(0, i) * alto - 90; }
 
   const sabe = {

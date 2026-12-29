@@ -3,7 +3,7 @@
 /obj/
 /bin/
 /release/
-# Aurora's data: settings, sign-in sessions and downloaded files. Never commit it.
+# Aureola's data: settings, sign-in sessions and downloaded files. Never commit it.
 /datos/
 *.pdb
 *.user

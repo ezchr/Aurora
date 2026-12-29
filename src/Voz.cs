@@ -5,7 +5,7 @@ using System.Linq;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Lo ultimo que sono, en una cinta que da la vuelta. La llena quien oye la musica; la lee quien reconoce las voces.
 public sealed class Cinta

@@ -1,6 +1,6 @@
 // Se pone en la web de música que elijas. Solo mira qué suena y le pasa los botones: no toca cuentas, contraseñas ni anuncios.
 (() => {
-  if (window.top !== window || window.__auroraWeb) return; const canal = window.chrome?.webview || window.__auroraCanal; if (!canal) return; const yo = window.__auroraWeb = {};
+  if (window.top !== window || window.__aureolaWeb) return; const canal = window.chrome?.webview || window.__aureolaCanal; if (!canal) return; const yo = window.__aureolaWeb = {};
   const mandos = {}, medios = new Set(); let marca = null, factor = 1, nivel = 1;
   const MS = window.MediaSession?.prototype;
   if (MS) {
@@ -9,11 +9,11 @@
     MS.setPositionState = function (x) { marca = x?.duration ? { pos: x.position || 0, dur: x.duration, vel: x.playbackRate || 1, en: performance.now() } : null; return sitio.apply(this, arguments); };
   }
   const HM = HTMLMediaElement.prototype, tocar = HM.play, vol = Object.getOwnPropertyDescriptor(HM, 'volume'), quiere = new WeakMap();
-  // Con los efectos puestos, la web suena bajito y Aurora saca el sonido ya mezclado. La web no se entera y nada queda guardado.
+  // Con los efectos puestos, la web suena bajito y Aureola saca el sonido ya mezclado. La web no se entera y nada queda guardado.
   Object.defineProperty(HM, 'volume', { configurable: true, enumerable: true, get() { return quiere.has(this) ? quiere.get(this) : vol.get.call(this); }, set(v) { vol.set.call(this, v * factor * nivel); quiere.set(this, v); medios.add(this); } });
   HM.play = function () { medios.add(this); bajar(this); return tocar.apply(this, arguments); };
   function ponerFactor(f) { for (const m of todos()) if (!quiere.has(m)) quiere.set(m, vol.get.call(m)); factor = f; for (const m of todos()) vol.set.call(m, quiere.get(m) * factor * nivel); canal.postMessage({ t: 'factor', x: factor, v: nivel }); }
-  /** Un sonido que la web acaba de crear: que nazca ya con el volumen puesto en Aurora. */
+  /** Un sonido que la web acaba de crear: que nazca ya con el volumen puesto en Aureola. */
   function bajar(m) { if (factor * nivel !== 1 && !quiere.has(m)) { quiere.set(m, vol.get.call(m)); vol.set.call(m, quiere.get(m) * factor * nivel); } }
   function todos() { for (const m of document.querySelectorAll('video,audio')) medios.add(m); return [...medios]; }
   const suena = m => !m.paused && !m.ended && m.readyState > 1, elige = () => { const l = todos().filter(m => m.readyState > 0); return l.filter(suena).sort((a, b) => (b.duration || 0) - (a.duration || 0))[0] || l.sort((a, b) => (b.duration || 0) - (a.duration || 0))[0]; };

@@ -12,7 +12,7 @@ using Vortice.Mathematics;
 
 using PixelFormat = Vortice.DCommon.PixelFormat;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Lo minimo para dibujar texto, formas e imagenes encima de Direct3D.
 public sealed class Dibujo : IDisposable

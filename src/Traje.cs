@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Numerics;
 using Vortice.Direct2D1;
 
-namespace Aurora;
+namespace Aureola;
 
 /// El aspecto de los menus que salen del reproductor: el mismo material, colores, letra y esquinas que el diseno que este puesto.
 public sealed class Traje

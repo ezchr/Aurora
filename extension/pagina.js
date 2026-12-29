@@ -1,6 +1,6 @@
 // Dentro de la página: usa lo que la propia página ya sabe hacer (pedir datos y tocar). No lee cookies ni contraseñas.
 (() => {
-  if (window.__aurora) return; window.__aurora = true;
+  if (window.__aureola) return; window.__aureola = true;
   const app = () => document.querySelector('ytmusic-app'), rep = () => document.querySelector('#movie_player'), cfg = k => window.ytcfg?.get?.(k), dentro = () => { const x = cfg('LOGGED_IN'); return x === undefined ? null : !!x; }; // null = la página todavía no lo sabe
   const hacer = {
     async pedir({ ruta, cuerpo }) { const red = app()?.networkManager; if (!red) throw new Error('la página aún no está lista'); if (ruta !== '/browse' && ruta !== '/search') throw new Error('ruta no permitida'); return await red.fetch(ruta, cuerpo); },
@@ -13,9 +13,9 @@
     async cuenta() { if (dentro() === null || !app()?.networkManager) throw new Error('la página aún no está lista'); return { sesion: dentro() }; }
   };
   window.addEventListener('message', async e => {
-    const m = e.data; if (e.source !== window || m?.aurora !== 'pedir' || !Object.hasOwn(hacer, m.que)) return; let r;
+    const m = e.data; if (e.source !== window || m?.aureola !== 'pedir' || !Object.hasOwn(hacer, m.que)) return; let r;
     try { r = { ok: await hacer[m.que](m.datos || {}) }; } catch (x) { r = { error: String(x?.message || x) }; }
-    window.postMessage({ aurora: 'respuesta', id: m.id, ...r }, location.origin);
+    window.postMessage({ aureola: 'respuesta', id: m.id, ...r }, location.origin);
   });
   // La cola tal como la tiene la página, con azar, radios y mezclas: la de ahora, la de antes y las que siguen.
   const texto = t => t?.runs?.map(r => r.text).join('') || t?.simpleText || '';
@@ -28,7 +28,7 @@
   let antes = '', colaAntes = '';
   setInterval(() => {
     const p = rep(); if (!p?.getVideoData) return; const d = p.getVideoData() || {}, x = { v: d.video_id || '', lista: d.list || '', sonando: (() => { const y = document.querySelector('video'); return !!y && !y.paused && y.readyState > 1; })(), anuncio: !!p.classList?.contains('ad-showing'), sesion: dentro() }, k = JSON.stringify(x);
-    if (k !== antes) { antes = k; window.postMessage({ aurora: 'estado', ...x }, location.origin); }
-    let c; try { c = cola(); } catch { return; } const kc = JSON.stringify(c); if (kc !== colaAntes) { colaAntes = kc; window.postMessage({ aurora: 'cola', ...c }, location.origin); }
+    if (k !== antes) { antes = k; window.postMessage({ aureola: 'estado', ...x }, location.origin); }
+    let c; try { c = cola(); } catch { return; } const kc = JSON.stringify(c); if (kc !== colaAntes) { colaAntes = kc; window.postMessage({ aureola: 'cola', ...c }, location.origin); }
   }, 700);
 })();

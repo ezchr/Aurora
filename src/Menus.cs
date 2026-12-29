@@ -6,12 +6,12 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Vortice.Direct2D1;
 
-namespace Aurora;
+namespace Aureola;
 
 /// El menu que se despliega desde el reproductor para elegir donde suena la musica, y se recoge solo al elegir o al pulsar fuera.
 public sealed class HojaFuentes : Hoja
 {
-    const float Fi = 46; public override string Titulo => "Aurora · Dónde suena"; public override int An => 292; public override int Al => (int)(Mg * 2 + 40 + 8 * Fi + 80); public override bool Menu => true; readonly Ajustes aj; readonly Servicio sv; double elegida;
+    const float Fi = 46; public override string Titulo => "Aureola · Dónde suena"; public override int An => 292; public override int Al => (int)(Mg * 2 + 40 + 8 * Fi + 80); public override bool Menu => true; readonly Ajustes aj; readonly Servicio sv; double elegida;
     public HojaFuentes(Ajustes a, Servicio s) { aj = a; sv = s; }
     /// Spotify Premium pide una clave propia: solo sale si ya esta puesta. Lo demas se elige con un clic.
     List<(string Id, string Nombre)> Filas() { var l = new List<(string, string)> { ("", "Cualquier app") }; foreach (var s in Web.Sitios) if (s.Id != "sdk" || aj.SpotifyId.Length == 32) l.Add((s.Id, s.Nombre)); return l; }
@@ -34,7 +34,7 @@ public sealed class HojaFuentes : Hoja
 /// El otro menu del reproductor: lo que has escuchado, lo que Spotify tiene para ti y tus listas. Cada lista se despliega ahi mismo.
 public sealed class HojaListas : HojaMusica
 {
-    const float W = 372, H = 560, F = 52, C = 46; public override string Titulo => "Aurora · Canciones"; public override int An => (int)(W + Mg * 2); public override int Al => (int)(H + Mg * 2); public override bool Menu => true; protected override float Aw => W; protected override float Ah => H;
+    const float W = 372, H = 560, F = 52, C = 46; public override string Titulo => "Aureola · Canciones"; public override int An => (int)(W + Mg * 2); public override int Al => (int)(H + Mg * 2); public override bool Menu => true; protected override float Aw => W; protected override float Ah => H;
     int pes; bool masOido; float sube, subeV, tot; string nueva; readonly Dictionary<string, float> abiertas = new(); readonly HashSet<string> cerrando = new(), plegadas = new(); bool visto;
     sealed class Traida { public volatile List<Pista> P = new(); public volatile bool Lee; public volatile string Mal = ""; public DateTime En; } readonly Dictionary<string, Traida> traidas = new();
     public HojaListas(Biblioteca b, Propio p, Servicio u) : base(b, p, u) { } public int Pestana => pes;
@@ -97,6 +97,6 @@ public sealed class HojaListas : HojaMusica
         List<Lista> ls; List<Pista> gu; lock (b.K) { ls = b.T.Listas.ToList(); gu = b.T.Gustan.ToList(); } var su = yt.Hondo && yt.Conectada ? yt.Listas : new(); string va = yt.Turno?.Viva == true ? yt.Turno.Nombre : null;
         if (gu.Count > 0) Desplegable("g", gu.FirstOrDefault(p => p.Foto != "")?.Foto, "Me gusta", Cuantas(gu.Count), va == "Me gusta", () => (gu, ""), (p, az) => Poner(gu, p, "Me gusta", az));
         foreach (var l in ls) Desplegable("m:" + l.Nombre, Cara(l), l.Nombre, Cuantas(l.P.Count) + (l.De != "" && !l.Tocada ? "  ·  de Spotify" : ""), va == l.Nombre || l.De != "" && yt.SuenaLista == l.De && yt.Sonando && va == null, () => { lock (b.K) return (l.P.ToList(), "Está vacía. El + de cualquier canción la agrega aquí."); }, (p, az) => Poner(l, p, az));
-        if (ls.Count + gu.Count == 0) Nota("Todavía no tienes listas en Aurora."); if (su.Count > 0) { y += 4; if (Grupo("En tu " + yt.Nombre)) foreach (var l in su) DeSpotify(l); }
+        if (ls.Count + gu.Count == 0) Nota("Todavía no tienes listas en Aureola."); if (su.Count > 0) { y += 4; if (Grupo("En tu " + yt.Nombre)) foreach (var l in su) DeSpotify(l); }
     }
 }

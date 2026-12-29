@@ -9,7 +9,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Aurora;
+namespace Aureola;
 
 /// La de antes y la que sigue, en un momento dado. Segura = lo dice la propia app; si no, es lo que otras veces ha sonado despues.
 public sealed class Par
@@ -36,12 +36,12 @@ public sealed class Vecinas : IDisposable
     {
         if (c == null) return new Par(); if (c.Clave != vista) { vista = c.Clave; vistaEn = DateTime.UtcNow; } if (anotada != c.App + c.Clave && (DateTime.UtcNow - vistaEn).TotalSeconds > 1) { anotada = c.App + c.Clave; Anotar(c); }
         var r = new Par(); if (!aj.Vecinas && aj.Diseno != 12) return r; string llano = Clip.Llano(c.Clave);
-        if (c.Proceso == "Aurora") { (r.Antes, r.Mas) = pro.Vecinas(6); r.Luego = r.Mas.FirstOrDefault(); r.Segura = true; r.De = "En tu cola"; r.Nota = r.Luego == null ? "Es la última de tu cola." : "Sigue «" + r.Luego.Titulo + "», de tu cola."; return r; }
+        if (c.Proceso == "Aureola") { (r.Antes, r.Mas) = pro.Vecinas(6); r.Luego = r.Mas.FirstOrDefault(); r.Segura = true; r.De = "En tu cola"; r.Nota = r.Luego == null ? "Es la última de tu cola." : "Sigue «" + r.Luego.Titulo + "», de tu cola."; return r; }
         var cv = yt.Viva; if (yt.Conectada && cv != null && Misma(cv.Ahora, c)) { r.Antes = cv.Antes; r.Mas = cv.Luego; r.Luego = cv.Luego.FirstOrDefault(); r.Segura = true; r.De = yt.ColaTitulo == "" ? "En " + yt.Nombre : yt.ColaTitulo; r.ListaYt = yt.SuenaLista; r.Nota = r.Luego == null ? "Es la última de la cola." : "Sigue «" + r.Luego.Titulo + "», según " + yt.Nombre + "."; cuadraba = DateTime.UtcNow; return r; }
 
         if (yt.Turno?.Vecinas_(c) is { } tu) { r.Antes = tu.Antes; r.Mas = tu.Luego; r.Luego = tu.Luego.FirstOrDefault(); r.Segura = true; r.De = yt.Turno.Nombre == "" ? "En tu lista" : yt.Turno.Nombre; r.Nota = r.Luego == null ? "Es la última de la lista." : "Sigue «" + r.Luego.Titulo + "», de " + (yt.Turno.Nombre == "" ? "tu lista" : "«" + yt.Turno.Nombre + "»") + "."; return r; }
         if (c.Proceso == "web" && yt.Web.Cola is { } f)
-        {   // Spotify dentro de Aurora: la cola la dice su pagina. Se busca por donde va, porque la pagina y la lista no cambian a la vez.
+        {   // Spotify dentro de Aureola: la cola la dice su pagina. Se busca por donde va, porque la pagina y la lista no cambian a la vez.
             var todas = new List<Pista> { f.Ahora }; todas.AddRange(f.Luego); int va = -1, falta = 0; for (int i = 0; i < Math.Min(3, todas.Count); i++) { var p = rus.Completa(todas[i]); if (p == null) falta++; else if (Misma(p, c)) { va = i; break; } }
             bool pronto = (DateTime.UtcNow - vistaEn).TotalSeconds < 6; r.Antes = va == 0 ? rus.Completa(f.Antes) ?? DeCinta(c) : DeCinta(c); r.De = "En Spotify";
             if (va < 0 && (falta > 0 || pronto)) { r.Espera = true; r.Nota = "Mirando la cola de Spotify…"; return r; }
@@ -51,7 +51,7 @@ public sealed class Vecinas : IDisposable
         r.Antes = DeCinta(c) ?? Suele(c.App, llano, -1); if ((Navegador(c.App) || c.Proceso == "web") && yt.Conectada && (DateTime.UtcNow - cuadraba).TotalSeconds < 3) { r.Espera = true; r.Nota = "Mirando la cola de " + yt.Nombre + "…"; return r; } // la pagina y Windows no cambian a la vez
         if (rus.Es(c)) { var (l, espera) = rus.Mirar(c); r.Luego = l; r.Segura = l != null; r.Espera = espera; r.Antes ??= rus.Anterior(llano); if (l != null) { r.Mas = new() { l }; r.De = "En Rustify"; r.Nota = "Sigue «" + l.Titulo + "», que Rustify ya tiene lista."; return r; } if (espera) { r.Nota = "Esperando a que Rustify prepare la siguiente…"; return r; } }
         r.Luego = Suele(c.App, llano, 1) ?? (rus.Es(c) ? rus.Quiza(llano) : null); if (r.Luego != null && Clip.Llano(r.Luego.Clave) == llano) r.Luego = null;
-        r.Nota = r.Luego != null ? "Quizá siga «" + r.Luego.Titulo + "»: así sonó otras veces." : Navegador(c.App) && !yt.Conectada ? "El navegador no lo dice sin la extensión: Biblioteca, YouTube Music." : c.App + " no dice cuál sigue. Aurora lo aprende según escuchas."; return r;
+        r.Nota = r.Luego != null ? "Quizá siga «" + r.Luego.Titulo + "»: así sonó otras veces." : Navegador(c.App) && !yt.Conectada ? "El navegador no lo dice sin la extensión: Biblioteca, YouTube Music." : c.App + " no dice cuál sigue. Aureola lo aprende según escuchas."; return r;
     }
     static bool Navegador(string a) => Regex.IsMatch(a, "brave|chrome|edge|firefox|opera|vivaldi", RegexOptions.IgnoreCase);
     /// La misma cancion contada por dos sitios: a veces uno pone todos los artistas y el otro solo el primero.
@@ -91,7 +91,7 @@ public static class Miniaturas
 /// Solo se leen los nombres y las fechas de esos archivos, y su historial; nunca la cuenta ni la sesion.
 public sealed class Rustify : IDisposable
 {
-    static readonly string Base = Environment.GetEnvironmentVariable("AURORA_RUSTIFY") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "rustify");
+    static readonly string Base = Environment.GetEnvironmentVariable("AUREOLA_RUSTIFY") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "rustify");
     static string Ruta => Path.Combine(Ajustes.Carpeta, "rustify.json"); static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(9) };
     readonly ConcurrentDictionary<string, Pista> fichas = new(); readonly ConcurrentDictionary<string, DateTime> pedidas = new(); List<(string Id, DateTime T)> historia = new(); DateTime leida; readonly CancellationTokenSource fin = new(); (string Id, DateTime C, DateTime M)[] cache = Array.Empty<(string, DateTime, DateTime)>();
 

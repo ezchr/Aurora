@@ -8,12 +8,12 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Vortice.Direct2D1;
 
-namespace Aurora;
+namespace Aureola;
 
 /// La pantalla que aparece cuando falta algo para empezar: elegir plataforma, iniciar sesion, o unas canciones para arrancar.
 public sealed class HojaInicio : HojaMusica
 {
-    const float W = 440, H = 560; public override string Titulo => "Aurora · Empezar"; public override int An => (int)(W + Mg * 2); public override int Al => (int)(H + Mg * 2); public override bool Menu => true; public override bool Fija => true; protected override float Aw => W; protected override float Ah => H; readonly Ajustes aj;
+    const float W = 440, H = 560; public override string Titulo => "Aureola · Empezar"; public override int An => (int)(W + Mg * 2); public override int Al => (int)(H + Mg * 2); public override bool Menu => true; public override bool Fija => true; protected override float Aw => W; protected override float Ah => H; readonly Ajustes aj;
     /// 0 elegir plataforma, 1 iniciar sesion, 2 canciones para empezar, 3 abriendo la plataforma.
     public int Paso { get; private set; } public string Id { get; private set; } = ""; readonly HashSet<string> elegidas = new(); readonly List<Pista> marcadas = new(); static List<Pista> populares = new(); static bool pidiendo; volatile List<Pista> halladas; volatile string mal = ""; string q = "", hecha = ""; double quieto, giro; float sube, subeV; volatile bool busca;
     public HojaInicio(Ajustes a, Biblioteca b, Propio p, Servicio u) : base(b, p, u) { aj = a; }
@@ -41,13 +41,13 @@ public sealed class HojaInicio : HojaMusica
     }
     void Plataformas()
     {
-        d.Texto("¿Dónde escuchas música?", 30, 20, W - 90, 36, 21, 700, 0, B); d.Texto("Aurora la toca ella misma, con tu cuenta.", 30, 82, W - 60, 24, 13.5f, 450, 0, B, 0.7f); float y = 116; foreach (var s in Web.Sitios.Where(x => x.Id != "sdk").Select(x => (x.Id, x.Nombre)).Append(("", "Ya uso otra app de música"))) { bool en = Dentro(20, y, W - 40, 46); d.Caja(20, y, W - 40, 46, Esq(13, 46), B, en ? 0.15f : 0.06f); Logos.Pinta(d, s.Item1, 48, y + 23, 15); d.Texto(s.Item2, 78, y, W - 130, 46, 15, 600, 0, B); if (en && Clic) { Pide = "fuente:" + s.Item1; if (s.Item1 == "") cierra = true; else if (s.Item1 != yt.Web.Puesto?.Id) { Paso = 3; Id = s.Item1; } Clic = false; } y += 53; }
+        d.Texto("¿Dónde escuchas música?", 30, 20, W - 90, 36, 21, 700, 0, B); d.Texto("Aureola la toca ella misma, con tu cuenta.", 30, 82, W - 60, 24, 13.5f, 450, 0, B, 0.7f); float y = 116; foreach (var s in Web.Sitios.Where(x => x.Id != "sdk").Select(x => (x.Id, x.Nombre)).Append(("", "Ya uso otra app de música"))) { bool en = Dentro(20, y, W - 40, 46); d.Caja(20, y, W - 40, 46, Esq(13, 46), B, en ? 0.15f : 0.06f); Logos.Pinta(d, s.Item1, 48, y + 23, 15); d.Texto(s.Item2, 78, y, W - 130, 46, 15, 600, 0, B); if (en && Clic) { Pide = "fuente:" + s.Item1; if (s.Item1 == "") cierra = true; else if (s.Item1 != yt.Web.Puesto?.Id) { Paso = 3; Id = s.Item1; } Clic = false; } y += 53; }
     }
     void Puntos(float y) { for (int i = 0; i < 3; i++) d.Punto(W / 2 - 18 + i * 18, y, 4, tono, 0.35f + 0.65f * MathF.Max(0, MathF.Sin((float)giro * 4 - i * 0.7f))); }
     void Abriendo(Sitio s) { if (s == null) { cierra = true; return; } Logos.Pinta(d, s.Id, W / 2, 208, 46); d.Texto("Abriendo " + s.Nombre, 20, 272, W - 40, 38, 24, 700, 1, B); float y = Parrafo(yt.Web.Estado != "" && !yt.Web.Estado.StartsWith("Abriendo") ? yt.Web.Estado : "La primera vez tarda un poco más.", 318, 14.5f, 0.75f); Puntos(y + 26); }
     void Entrar(Sitio s)
     {
-        if (s == null) { cierra = true; return; } Logos.Pinta(d, s.Id, W / 2, 158, 46); d.Texto("Entra en " + s.Nombre, 20, 220, W - 40, 38, 24, 700, 1, B); float y = Parrafo("Inicia sesión en la ventana que se abrió. En cuanto entres, esta pantalla sigue sola.", 266, 14.5f, 0.8f); y = Parrafo("Tu contraseña la escribes en su página: Aurora no la ve.", y + 6, 12.5f, 0.55f);
+        if (s == null) { cierra = true; return; } Logos.Pinta(d, s.Id, W / 2, 158, 46); d.Texto("Entra en " + s.Nombre, 20, 220, W - 40, 38, 24, 700, 1, B); float y = Parrafo("Inicia sesión en la ventana que se abrió. En cuanto entres, esta pantalla sigue sola.", 266, 14.5f, 0.8f); y = Parrafo("Tu contraseña la escribes en su página: Aureola no la ve.", y + 6, 12.5f, 0.55f);
         Puntos(y + 26); if (Pastilla("Abrir otra vez la ventana", W / 2 - 110, 412, 220, true, 38)) Pide = "entrar"; if (s.Id is "ytm" or "soundcloud" && Pastilla("Seguir sin cuenta", W / 2 - 110, 458, 220, false, 34)) Pide = "sincuenta"; if (Pastilla("Elegir otra plataforma", W / 2 - 110, s.Id is "ytm" or "soundcloud" ? 500 : 458, 220, false, 34)) { Paso = 0; Clic = false; }
     }
     void Gustos(Momento m, Sitio s)

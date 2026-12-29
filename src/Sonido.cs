@@ -1,6 +1,6 @@
 using System;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Oye la musica: 64 bandas por canal, y dos golpes separados (bombo y platos).
 /// No sabe de donde viene el sonido: se le dan muestras y cada 1/120 s saca una fila.

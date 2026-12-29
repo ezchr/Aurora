@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Numerics;
 using Vortice.Direct2D1;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Un dibujo sencillo para reconocer cada plataforma de un vistazo.
 public static class Logos

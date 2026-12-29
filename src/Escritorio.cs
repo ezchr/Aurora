@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Vortice.Direct2D1;
 
-namespace Aurora;
+namespace Aureola;
 
 /// Los reproductores y los relojes del escritorio. Solo dibuja; no sabe de ventanas.
 public sealed class Escritorio : IDisposable
