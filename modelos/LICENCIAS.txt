@@ -1,0 +1,4 @@
+u2netp.onnx   Recorte de stickers. U-2-Net, Apache 2.0. https://github.com/xuebinqin/U-2-Net
+voz.onnx      Separa la voz. Spleeter 2 stems (red de voz), Deezer Research, MIT. https://github.com/deezer/spleeter
+huella.onnx   Reconoce quien canta. CAM++ de 3D-Speaker (speech_campplus_sv_zh_en_16k-common_advanced), Apache 2.0. https://github.com/modelscope/3D-Speaker
+voz.onnx y huella.onnx, convertidos a ONNX por el proyecto sherpa-onnx (Apache 2.0). https://github.com/k2-fsa/sherpa-onnx
