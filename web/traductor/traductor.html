@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Aureola, traductor</title>
+<script>
+// Una pagina escondida que traduce letras en esta PC. El trabajo va en otro hilo; aqui solo se pasan los recados.
+let obrero = null; const canal = window.chrome?.webview;
+function nace() { obrero = new Worker('trabajo.js'); obrero.onmessage = e => canal.postMessage(e.data); obrero.onerror = e => canal.postMessage({ error: String(e.message || e) }); }
+canal?.addEventListener('message', e => { if (!obrero) nace(); obrero.postMessage(e.data); }); canal?.postMessage({ listo: true });
+</script>

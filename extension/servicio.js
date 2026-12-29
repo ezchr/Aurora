@@ -45,6 +45,7 @@ const pedidos = {
     if (azar && lista) { await chrome.tabs.create({ url: SITIO, active: true }); await hastaLista(); if (await enPagina('tocar', { v, lista, azar })) return { abierta: true }; } // la mezcla la hace la página, y para eso tiene que estar abierta
     await chrome.tabs.create({ url: `${SITIO}/watch?${[v && 'v=' + v, lista && 'list=' + lista].filter(Boolean).join('&')}`, active: true }); return { abierta: true };
   },
+  async cambiar({ que, v, tras }) { if (!['mover', 'quitar', 'ir'].includes(que) || !esV(v) || (tras && !esV(tras))) throw new Error('orden no válida'); if (!await enPagina('cambiar', { que, v, tras })) throw new Error('no hay página abierta'); return {}; },
   async pausar() { await enPagina('pausar'); return {}; },
   async abrir() { if (await pestana()) return {}; await chrome.tabs.create({ url: SITIO, active: false }); await hastaLista(); return {}; }
 };
@@ -54,7 +55,7 @@ async function atender(m) { if (DENTRO && m?.t === 'mando') { try { await mando(
 
 chrome.runtime.onMessage.addListener((m, de, responde) => {
   if (m?.t === 'estado' && de.tab) { ultimo = { t: 'estado', v: esV(m.v) ? m.v : '', lista: esLista(m.lista) ? m.lista : '', sonando: !!m.sonando, anuncio: !!m.anuncio, sesion: typeof m.sesion === 'boolean' ? m.sesion : null }; conectar(); enviar(ultimo); if (manda !== de.tab.id) { manda = de.tab.id; mandarCola(); } }
-  else if (m?.t === 'cola' && de.tab && Array.isArray(m.pistas)) { manda ||= de.tab.id; colas.set(de.tab.id, { t: 'cola', hayAntes: !!m.hayAntes, pistas: m.pistas.slice(0, 10).filter(p => esV(p?.v)).map(p => ({ v: p.v, titulo: corto(p.titulo, 300), artista: corto(p.artista, 300), foto: corto(p.foto, 800), dur: +p.dur || 0 })) }); if (de.tab.id === manda) mandarCola(); }
+  else if (m?.t === 'cola' && de.tab && Array.isArray(m.pistas)) { manda ||= de.tab.id; colas.set(de.tab.id, { t: 'cola', hayAntes: !!m.hayAntes, pistas: m.pistas.slice(0, 54).filter(p => esV(p?.v)).map(p => ({ v: p.v, titulo: corto(p.titulo, 300), artista: corto(p.artista, 300), foto: corto(p.foto, 800), dur: +p.dur || 0 })) }); if (de.tab.id === manda) mandarCola(); }
   else if (DENTRO && m?.t === 'web' && de.tab && (m.dato?.t === 'sonando' || m.dato?.t === 'factor')) { conectar(); enviar(m.dato); }
   else if (m?.t === 'como') responde({ conectada: ws?.readyState === 1 });
 });

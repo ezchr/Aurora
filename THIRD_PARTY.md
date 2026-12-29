@@ -24,6 +24,22 @@ Aureola's own code is under the [MIT License](LICENSE). These parts belong to ot
 
 `voz.onnx` and `huella.onnx` were converted to ONNX by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0).
 
+## Lyrics translation (`web/traductor/`)
+
+| Component | License |
+|---|---|
+| `bergamot-translator.js` and `.wasm`: the [Firefox translation engine](https://github.com/mozilla/translations) by Mozilla and the Bergamot project, version 0.6.0, unmodified | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) |
+| Language models: not included. Aureola downloads each one from Mozilla the first time you use it | MPL 2.0 |
+
 ## Fonts (`fuentes/`)
 
 From Google Fonts. Each font's license is in [`fuentes/licencias`](fuentes/licencias).
+
+## Music in the ads (`docs/ad.mp4`, `docs/anuncio.mp4`)
+
+Both songs are under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They were shortened, rearranged and mixed with sound effects for the ads. The MIT License doesn't cover them.
+
+| Ad | Song |
+|---|---|
+| English | [“This way >>”](https://ccmixter.org/files/scomber/45961) by ScOmBer, vocals by [Donnie Ozone](https://ccmixter.org/files/donnieozone/42767) |
+| Spanish | [“Por Favor Baila Conmigo (Nc Fx House Remix) 2011”](https://ccmixter.org/files/Official_Nc_Fx/30597) by Nc Fx, vocals by [Down With Ben](https://ccmixter.org/files/cuajitoben/30146) |

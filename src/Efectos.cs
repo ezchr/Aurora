@@ -21,7 +21,7 @@ public sealed class Sonidos
     public static readonly (string Nombre, Sonidos S)[] Ajustados = {
         ("Tal cual", S()), ("Graves hondos", S(new float[] { 4, 3, 1, 0, -1, 0, 0, 1, 1, 0 }, graves: 0.65f)), ("Voz clara", S(new float[] { -3, -3, -2, 0, 2, 4, 4, 2, 1, 0 })), ("Rock", S(new float[] { 4, 3, 1, -1, -2, 0, 2, 3, 4, 3 })), ("Electrónica", S(new float[] { 5, 4, 1, 0, -2, 1, 1, 2, 4, 4 }, graves: 0.3f, ancho: 0.25f)), ("Acústico", S(new float[] { 2, 2, 1, 1, 2, 1, 2, 3, 2, 1 }, sala: 0.12f, tam: 0.3f)),
         ("Audio 8D", S(gira: 0.8f, sala: 0.22f, tam: 0.5f)), ("Concierto", S(new float[] { 2, 2, 0, 0, 0, 1, 1, 0, 0, 0 }, sala: 0.42f, tam: 0.75f, ancho: 0.4f)), ("Catedral", S(sala: 0.75f, tam: 1f)), ("Fiesta al lado", S(pared: 1f, sala: 0.25f, tam: 0.4f, graves: 0.3f)), ("Radio antigua", S(radio: 1f)), ("Lo-fi", S(lofi: 0.8f)),
-        ("Tono agudo", S(tono: 3)), ("Tono grave", S(tono: -3, sala: 0.35f, tam: 0.7f)), ("Karaoke", S(sinVoz: 1f)), ("Estéreo amplio", S(ancho: 0.8f)), ("Eco", S(eco: 0.55f)), ("De noche", S(noche: 1f)),
+        ("Tono agudo", S(tono: 3)), ("Tono grave", S(tono: -3, sala: 0.35f, tam: 0.7f)), ("Sin centro", S(sinVoz: 1f)), ("Estéreo amplio", S(ancho: 0.8f)), ("Eco", S(eco: 0.55f)), ("De noche", S(noche: 1f)),
     };
 }
 
@@ -93,7 +93,7 @@ public sealed class Intermedio : IDisposable
         public void Meter(float[] s, int n) { lock (k) { for (int i = 0; i < n; i++) { b[e] = s[i]; e = (e + 1) % b.Length; } hay += n; int tope = 9600; if (hay > tope) { l = (e - 3840 + b.Length) % b.Length; hay = 3840; } } } // si se atrasa mas de 100 ms, salta
         public int Read(byte[] d, int o, int n) { var f = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(d.AsSpan(o, n)); lock (k) { if (!lleno && hay < 1920) { f.Clear(); return n; } lleno = true; for (int i = 0; i < f.Length; i++) { if (hay > 0) { f[i] = b[l]; l = (l + 1) % b.Length; hay--; } else { f[i] = 0; lleno = false; } } } return n; }
     }
-    public readonly Mesa Mesa = new(); readonly Cola cola = new(); WasapiOut sal; string app; float original = 1; Process guardian; float[] tmp = new float[9600]; public bool Puesto => app != null; public string Fallo;
+    public readonly Mesa Mesa = new(); readonly Cola cola = new(); WasapiOut sal; string app; float original = 1; Process guardian; float[] tmp = new float[9600]; public bool Puesto => app != null; public string Fallo; public volatile SinVoz Voz; /* karaoke: quita la voz antes de los efectos */ public volatile Oido Sale; /* quien quiera oir lo mismo que se oye */ public volatile bool Quieta; /* la cancion esta en pausa */
     public float Ganancia => Puesto && Bajada ? 1 / Resto : 1; public float Medida;
 
     static void PorSesion(string app, Func<float, float> f)
@@ -123,7 +123,7 @@ public sealed class Intermedio : IDisposable
         catch (Exception e) { Fallo = e.Message; Diario.Apuntar("efectos", e); Quitar(); return false; }
     }
     /// Las muestras ya vienen a su nivel original.
-    public void Suena(ReadOnlySpan<float> s) { if (!Puesto || !Bajada) return; if (tmp.Length < s.Length) tmp = new float[s.Length * 2]; s.CopyTo(tmp); Mesa.Pasar(tmp, s.Length); Medida = 0; for (int i = 0; i < s.Length; i++) Medida = Math.Max(Medida, Math.Abs(tmp[i])); cola.Meter(tmp, s.Length); }
+    public void Suena(ReadOnlySpan<float> s) { if (!Puesto || !Bajada) return; if (tmp.Length < s.Length) tmp = new float[s.Length * 2]; s.CopyTo(tmp); if (Voz is { } vo) { bool callada = true; for (int i = 0; i < s.Length; i += 7) if (MathF.Abs(tmp[i]) > 1e-5f) { callada = false; break; } if (callada && Quieta) Array.Clear(tmp, 0, s.Length); /* en pausa, lo que falta por sonar espera dentro */ else vo.Pasar(tmp, s.Length); } Mesa.Pasar(tmp, s.Length); Sale?.Meter(tmp.AsSpan(0, s.Length), 2); Medida = 0; for (int i = 0; i < s.Length; i++) Medida = Math.Max(Medida, Math.Abs(tmp[i])); cola.Meter(tmp, s.Length); }
     void Quitar()
     {
         if (app == "web") { DeWeb?.Invoke(1); app = null; } else if (app != null) { Devolver(app, original); app = null; }

@@ -11,7 +11,7 @@
     if (o?.data) for (const f of yo.oyen) try { f(o); } catch { }
     try {
       if (!o || typeof o !== 'object') return; const p = (o.player_state ? o : o.payloads?.[0]?.cluster || o.cluster)?.player_state; if (!p?.track?.uri || !Array.isArray(p.next_tracks)) return;
-      yo.ahora = String(p.track.uri); const re = !!p.options?.repeating_context, x = { t: 'cola', ahora: una(p.track), anuncio: yo.ahora.startsWith('spotify:ad:'), antes: valen(p.prev_tracks, true).slice(-1).map(una), luego: valen(p.next_tracks, re).slice(0, 8).map(una) }, k = JSON.stringify(x); if (k !== antes) { antes = k; canal.postMessage(x); }
+      yo.ahora = String(p.track.uri); const re = !!p.options?.repeating_context, x = { t: 'cola', ahora: una(p.track), anuncio: yo.ahora.startsWith('spotify:ad:'), antes: valen(p.prev_tracks, true).slice(-1).map(una), luego: valen(p.next_tracks, re).slice(0, 40).map(una) }, k = JSON.stringify(x); if (k !== antes) { antes = k; canal.postMessage(x); }
     } catch { }
   }
   const lee = JSON.parse; JSON.parse = function () { const r = lee.apply(this, arguments); if (r && typeof r === 'object') mira(r); return r; };

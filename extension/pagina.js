@@ -8,6 +8,11 @@
       const e = azar && lista ? { watchPlaylistEndpoint: { playlistId: lista, params: 'wAEB8gECKAE%3D' } } : v ? { watchEndpoint: { videoId: v, ...(lista ? { playlistId: lista } : {}) } } : { watchPlaylistEndpoint: { playlistId: lista } };
       app().dispatchEvent(new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint: e } })); return true;
     },
+    // La cola se cambia con las mismas órdenes que usa la página al arrastrar una canción. Solo cambia lo que va a sonar; ninguna lista de tu cuenta.
+    async cambiar({ que, v, tras }) {
+      const e = document.querySelector('ytmusic-player-queue')?.queue?.store?.store, q = e?.getState?.()?.queue; if (!q?.items) throw new Error('la página aún no tiene cola'); const i = q.selectedItemIndex, busca = x => { for (let k = i + 1; k < q.items.length; k++) if (una(q.items[k])?.v === x) return k; return -1; }, de = busca(v);
+      if (de < 0) throw new Error('esa canción ya no está en la cola'); if (que === 'ir') e.dispatch({ type: 'SET_INDEX', payload: de }); else if (que === 'quitar') e.dispatch({ type: 'REMOVE_ITEM', payload: de }); else { let a = tras ? busca(tras) : i; if (tras && a < 0) a = i; e.dispatch({ type: 'MOVE_ITEM', payload: { fromIndex: de, toIndex: de < a ? a : a + 1 } }); } return true;
+    },
     async pausar() { rep()?.pauseVideo?.(); return true; },
     async arranca() { const v = document.querySelector('video'); return { listo: v?.readyState || 0, oculta: document.visibilityState === 'hidden' }; },
     async cuenta() { if (dentro() === null || !app()?.networkManager) throw new Error('la página aún no está lista'); return { sesion: dentro() }; }
@@ -22,7 +27,7 @@
   const una = i => { const r = i?.playlistPanelVideoRenderer || i?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer; if (!r?.videoId) return null; const f = r.thumbnail?.thumbnails || []; return { v: r.videoId, titulo: texto(r.title), artista: texto(r.shortBylineText), foto: (f.find(x => x.width >= 220) || f[f.length - 1])?.url || '', dur: texto(r.lengthText).split(':').reduce((a, b) => a * 60 + +b, 0) || 0 }; };
   function cola() {
     const q = document.querySelector('ytmusic-player-queue')?.queue?.store?.store?.getState?.()?.queue, i = q?.selectedItemIndex; if (!(i >= 0) || !q.items?.length) return { hayAntes: false, pistas: [] };
-    const l = [...q.items, ...(q.automixItems || [])], ahora = una(l[i]), ant = una(l[i - 1]), luego = l.slice(i + 1, i + 9); if (q.repeatMode === 'ALL' && luego.length < 8) luego.push(...q.items.slice(0, Math.min(i, 8 - luego.length)));
+    const l = [...q.items, ...(q.automixItems || [])], ahora = una(l[i]), ant = una(l[i - 1]), luego = l.slice(i + 1, i + 51); if (q.repeatMode === 'ALL' && luego.length < 8) luego.push(...q.items.slice(0, Math.min(i, 8 - luego.length)));
     return ahora ? { hayAntes: !!ant, pistas: [ahora, ant, ...luego.map(una)].filter(Boolean) } : { hayAntes: false, pistas: [] };
   }
   let antes = '', colaAntes = '';

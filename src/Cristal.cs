@@ -69,7 +69,7 @@ public sealed class Estampas : IDisposable
 {
     readonly Dictionary<string, ID2D1Bitmap1> hechas = new(); readonly HashSet<string> pedidas = new(); readonly ConcurrentQueue<(string, Bitmap)> listas = new(); static readonly SemaphoreSlim turno = new(3); public int Van;
     public ID2D1Bitmap1 Dame(Dibujo d, string f) { while (listas.TryDequeue(out var x)) { hechas[x.Item1] = d.Subir(x.Item2); x.Item2.Dispose(); Van++; } if (string.IsNullOrEmpty(f)) return null; if (hechas.TryGetValue(f, out var b)) return b; if (hechas.Count > 80) { foreach (var v in hechas.Values) v.Dispose(); hechas.Clear(); pedidas.Clear(); } if (pedidas.Add(f)) Task.Run(async () => { await turno.WaitAsync(); try { var i = await Biblioteca.Portada(f, 200); if (i != null) listas.Enqueue((f, i)); } finally { turno.Release(); } }); return null; }
-    public void Dispose() { foreach (var v in hechas.Values) v.Dispose(); hechas.Clear(); }
+    public void Dispose() => Soltar(); public void Soltar() { foreach (var v in hechas.Values) v.Dispose(); hechas.Clear(); pedidas.Clear(); }
 }
 
 /// Lo que ensenan los paneles de los lados: lo que sigue y tus listas.
@@ -80,7 +80,7 @@ public sealed class Surtido
     public string DeListas = "YouTube Music"; public static Surtido De_(Cancion c, Servicio yt, Par v, Biblioteca b, bool junto)
     {
         var s = new Surtido { DeListas = yt.Nombre, Listas = yt.Listas.Take(4).ToList() }; lock (b.K) s.Oidas = b.T.Oidas.Take(12).ToList(); bool viejo = Vecinas.Misma(v.Luego, c); /* acaba de cambiar y aun no se ha mirado */ s.Antes = Vecinas.Misma(v.Antes, c) ? null : v.Antes; s.Luego = viejo ? null : v.Luego; s.Segura = v.Segura; s.Espera = v.Espera || viejo; if (viejo) v = new Par { Antes = s.Antes, Espera = true }; s.Junto = junto; s.ListaYt = v.ListaYt;
-        s.Sigue = v.Mas.Count > 0 ? v.Mas.Take(6).ToList() : v.Luego != null ? new() { v.Luego } : new(); s.De = v.Mas.Count > 0 ? v.De : "Por lo que sonó otras veces"; if (v.Antes != null) s.Atras.Add(v.Antes);
+        s.Sigue = v.Mas.Count > 0 ? v.Mas.Take(6).ToList() : v.Luego != null ? new() { v.Luego } : new(); s.De = v.Mas.Count > 0 ? v.De : Di("Por lo que sonó otras veces"); if (v.Antes != null) s.Atras.Add(v.Antes);
         if (s.Listas.Count > 0 || s.Atras.Count == 0) { var ya = new HashSet<string>(s.Atras.Select(p => Clip.Llano(p.Clave))) { c == null ? "" : Clip.Llano(c.Clave) }; s.Atras.AddRange(s.Oidas.Where(p => ya.Add(Clip.Llano(p.Clave)))); } return s;
     }
 }

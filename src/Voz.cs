@@ -73,7 +73,7 @@ public sealed class Voz : IDisposable
         for (int i = 0; i < y.Length; i++) { double p = i * paso; int c = (int)p; float s = 0; for (int k = Math.Max(0, c - an + 1); k <= Math.Min(x.Length - 1, c + an); k++) { float q = (float)Math.Abs(p - k) * Te; int j = (int)q; if (j >= tab.Length - 1) continue; float f = q - j; s += x[k] * (tab[j] + (tab[j + 1] - tab[j]) * f); } y[i] = s; } return y;
     }
     static readonly Dictionary<int, (float[] C, float[] S, int[] R)> tablas = new();
-    static void Fft(float[] a, float[] b)
+    internal static void Fft(float[] a, float[] b)
     {
         int n = a.Length; (float[] C, float[] S, int[] R) t; lock (tablas) if (!tablas.TryGetValue(n, out t)) { int bi = System.Numerics.BitOperations.Log2((uint)n); t = (new float[n / 2], new float[n / 2], new int[n]); for (int i = 0; i < n / 2; i++) { t.C[i] = (float)Math.Cos(-2 * Math.PI * i / n); t.S[i] = (float)Math.Sin(-2 * Math.PI * i / n); } for (int i = 0; i < n; i++) { int r = 0; for (int q = 0; q < bi; q++) if ((i >> q & 1) != 0) r |= 1 << (bi - 1 - q); t.R[i] = r; } tablas[n] = t; }
         for (int i = 0; i < n; i++) { int j = t.R[i]; if (j > i) { (a[i], a[j]) = (a[j], a[i]); (b[i], b[j]) = (b[j], b[i]); } }

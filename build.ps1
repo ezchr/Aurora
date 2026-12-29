@@ -38,9 +38,9 @@ if ($Release) {
 Aureola $version
 
 EN  Open "Open Aureola.cmd". Aureola appears next to the Windows clock.
-    The Guía tab in its settings has a guide in English.
+    It uses the language of your Windows. The Guide tab in its settings explains everything.
     Settings and sign-ins are stored in the "datos" folder here. Don't share that folder.
-    To remove Aureola, turn off "Iniciar con Windows" in the Sistema tab, exit from its menu and delete this folder.
+    To remove Aureola, turn off "Start with Windows" in the System tab, exit from its menu and delete this folder.
 
 ES  Abre "Open Aureola.cmd". Aureola aparece junto al reloj de Windows.
     La pestaña Guía de sus ajustes explica cómo usarla.

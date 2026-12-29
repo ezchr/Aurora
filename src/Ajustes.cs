@@ -34,7 +34,11 @@ public sealed class Ajustes
     public Sonidos Sonido { get; set; } = new(); public bool SonidoOn { get; set; } = false; public float Velocidad { get; set; } = 1;
     public List<Sticker> Stickers { get; set; } = new();
     public bool TodasPantallas { get; set; } = true; public bool IconoPortada { get; set; } = true;
-    public bool Reloj { get; set; } = true;
+    public bool Reloj { get; set; } = true; public string Lengua { get; set; } = ""; /* "" = la de Windows, "es" o "en" */
+    [JsonIgnore] public bool Karaoke { get; set; } /* no se queda puesto de un dia para otro */ public float KarVoz { get; set; } = 0; /* cuanta voz queda */ public float KarTono { get; set; } = 0; public bool KarPantalla { get; set; } = true;
+    public bool Traducir { get; set; } = false; public string TraducirA { get; set; } = "";
+    public bool LucesOn { get; set; } = false; public int LucesModo { get; set; } = 0; public float LucesBrillo { get; set; } = 0.8f; public List<string> LucesFuera { get; set; } = new(); public List<string> Wled { get; set; } = new(); public string OpenRgb { get; set; } = "";
+    public int ClipForma { get; set; } = 0; public int ClipEscena { get; set; } = -1; /* -1: las que tengas elegidas */ public bool ClipRotulo { get; set; } = true; public bool ClipTrad { get; set; } = false;
     public bool SoloMusica { get; set; } = true; public bool MusicaNavegador { get; set; } = false; /* pregunta a Apple y a Deezer si lo del navegador es una cancion: solo si se pide */ public Dictionary<string, bool> Apps { get; set; } = new(); /* las que se dijo a mano que cuentan, o que no */ public Dictionary<string, string> AppsVistas { get; set; } = new(); public List<string> ConCuenta { get; set; } = new(); /* plataformas en las que ya se entro alguna vez */ public List<string> SinCuenta { get; set; } = new(); /* plataformas en las que se eligio seguir sin entrar */
     public bool ApagarEnJuegos { get; set; } = true;
     public bool OcultaAlGrabar { get; set; } = false;

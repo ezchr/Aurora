@@ -82,11 +82,11 @@ public static class Clip
     /// Donde esta el video y que es: "" = el de la cancion.
     public static async Task<(string Url, string Que)> Buscar(string artista, string titulo, bool otros)
     {
-        string c = Llano(artista) + "|" + Llano(titulo); lock (k) if (T.Elegidos.TryGetValue(c, out var mio)) { if (!mio.StartsWith("http") && File.Exists(mio)) return (mio, "Tu video para esta canción"); if (mio.StartsWith("http")) { var u = T.Artistas.Values.SelectMany(x => x.V).FirstOrDefault(x => x.U == mio); return (mio, u == null ? "Elegido por ti" : $"Otro de {u.A}: «{u.T}»"); } }
+        string c = Llano(artista) + "|" + Llano(titulo); lock (k) if (T.Elegidos.TryGetValue(c, out var mio)) { if (!mio.StartsWith("http") && File.Exists(mio)) return (mio, Di("Tu video para esta canción")); if (mio.StartsWith("http")) { var u = T.Artistas.Values.SelectMany(x => x.V).FirstOrDefault(x => x.U == mio); return (mio, u == null ? Di("Elegido por ti") : Dif($"Otro de {u.A}: «{u.T}»")); } }
         try
         {
             string b = Base(titulo); var todos = new List<Uno>(); string quien = ""; foreach (string a in Partes(artista).Take(4)) { var v = await De(a); var x = v.Where(y => Base(y.T) == b || b.Length > 3 && Llano(y.T).StartsWith(b)).OrderBy(y => Vivo(y.T) ? 1 : 0).ThenBy(y => y.T.Length).FirstOrDefault(); if (x != null) return (x.U, ""); if (todos.Count == 0 && v.Count > 0) { todos.AddRange(v); quien = a; } }
-            if (!otros || todos.Count == 0) return (null, null); var o = Orden(todos, c, quien)[0]; return (o.U, $"Otro de {o.A}: «{o.T}»");
+            if (!otros || todos.Count == 0) return (null, null); var o = Orden(todos, c, quien)[0]; return (o.U, Dif($"Otro de {o.A}: «{o.T}»"));
         }
         catch (Exception e) { Diario.Apuntar("clip", e); return (null, null); }
     }
@@ -121,7 +121,7 @@ public sealed class Fondo : IDisposable
     }
 
     /// modo: 0 nada, 1 videoclip (y si no hay, portada), 2 portada siempre, 3 video propio.
-    volatile string clipQue; public string Clip_ => clip; public string Detalle => a == null ? "" : a.Modo == 2 ? "Portada en movimiento: esta canción no tiene video" : clip != null ? clipQue == "" ? "Video de la canción" : clipQue : "Tu video"; public void Olvidar() => pedida = null;
+    volatile string clipQue; public string Clip_ => clip; public string Detalle => a == null ? "" : a.Modo == 2 ? Di("Portada en movimiento: esta canción no tiene video") : clip != null ? clipQue == "" ? Di("Video de la canción") : clipQue : Di("Tu video"); public void Olvidar() => pedida = null;
     void Decidir(Cancion s, int modo, string propio, bool navegador, bool otros)
     {
         string quiere; if (modo == 3) quiere = File.Exists(propio) ? "v:" + propio : null;

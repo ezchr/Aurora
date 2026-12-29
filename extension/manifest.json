@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Aureola para YouTube Music",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "description": "Muestra tus listas de YouTube Music en Aureola y las toca en tu navegador. Solo lee: no cambia nada de tu cuenta.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn0iuiOSetePRbc/2yCoZ+22wpCb2e7bqqMkjVmOUA9RtymYyEJubb1OV8szhxTiYfEHhMIoskewdFpHOa0T8Xkjxl6EZ0Cvj7lI9VjKuv20VBjI+r3Nbi7ruZtZdnnMrUR0PoQBT3XZ569dOtHJZGEheK7d3OnmrYrrS2EUptS9uxlIpSW8xADZwQ17iEEVSENYFVsZzhI3m0Rq90ldlkAGw+zgkH6aZKzzvkynMlj4wu4yo2xA4tYz5MuwUwVGWbBqw6HXKrS8OXWGTnuNvpbEEHOH2Jj0/mB9YDUkvrEkMh81MDp/jIJQWT+oedIamcTf6CemxyUuJe1kTYXx1uQIDAQAB",
   "minimum_chrome_version": "116",

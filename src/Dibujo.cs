@@ -48,10 +48,11 @@ public sealed class Dibujo : IDisposable
         f = dw.CreateTextFormat(tam >= 20 ? "Segoe UI Variable Display" : "Segoe UI Variable Text", (FontWeight)peso, Vortice.DirectWrite.FontStyle.Normal, tam); f.WordWrapping = WordWrapping.NoWrap; f.ParagraphAlignment = ParagraphAlignment.Center;
         f.TextAlignment = ali == 0 ? TextAlignment.Leading : ali == 1 ? TextAlignment.Center : TextAlignment.Trailing; f.SetTrimming(new Trimming { Granularity = TrimmingGranularity.Character }, dw.CreateEllipsisTrimmingSign(f)); return formatos[k] = f;
     }
+    public static bool Vigila; public static readonly HashSet<string> Cortados = new(); /* pruebas: los textos que no caben donde se ponen */
     public float Ancho(string s, float tam, int peso) { var l = Caja(s, 9999, 200, tam, peso, 0); return l.Metrics.WidthIncludingTrailingWhitespace; }
     public void Texto(string s, float x, float y, float w, float h, float tam, int peso, int ali, System.Drawing.Color c, float a = 1, float sombra = 0)
     {
-        if (string.IsNullOrEmpty(s) || a <= 0.003f) return; var l = Caja(s, w, h, tam, peso, ali);
+        if (string.IsNullOrEmpty(s) || a <= 0.003f) return; if (Vigila && Ancho(s, tam, peso) > w + 0.5f) lock (Cortados) if (Cortados.Count < 300) Cortados.Add($"{s} [{(int)w}]"); /* antes de pedir la caja: medir puede vaciar las guardadas */ var l = Caja(s, w, h, tam, peso, ali);
         if (sombra > 0) foreach (var (dx, dy, k) in Sombra) Dc.DrawTextLayout(new Vector2(x + dx, y + dy), l, Tinta(System.Drawing.Color.Black, a * sombra * k));
         Dc.DrawTextLayout(new Vector2(x, y), l, Tinta(c, a));
     }

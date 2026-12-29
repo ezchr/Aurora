@@ -37,7 +37,7 @@ public sealed class Letrero : IDisposable
     struct Pieza { public string S; public float X, Y, K, Rot, W, H; public double A, B; public int N; }
     sealed class Escena { public List<Pieza> P = new(); public double Fin = -1; public Look L; public int I; }
     readonly Luz luz; readonly Dibujo d; readonly ID3D11VertexShader vs; readonly ID3D11PixelShader ps; readonly ID3D11Buffer cb; readonly ID3D11SamplerState smp;
-    ID3D11Texture2D plana, tex; ID3D11ShaderResourceView vista; ID2D1Bitmap1 des; int tw, th; Vector2 centro; readonly float[] c = new float[16]; Escena es, vieja; Letra de; int lookAnt = -1; float fila;
+    ID3D11Texture2D plana, tex; ID3D11ShaderResourceView vista; ID2D1Bitmap1 des; int tw, th; Vector2 centro; readonly float[] c = new float[16]; Escena es, vieja; Letra de; int lookAnt = -1; float fila, abajo = Al; /* hasta donde llega la linea de ahora: debajo va su traduccion */
 
     public Letrero(Luz l, Dibujo d)
     {
@@ -157,6 +157,7 @@ public sealed class Letrero : IDisposable
         bool porPalabra = k.C is not (Comp.Karaoke or Comp.Columna);
         if (porPalabra) { if (i >= 0 && es?.I != i) { if (es != null) { vieja = es; vieja.Fin = t; } es = Montar(l, i, k); } else if (i < 0) es = null; }
         Preparar(W, H); d.Empezar(des, esc); centro = new Vector2(W / esc / 2, H / esc / 2); d.Correr(centro.X - An / 2f, centro.Y - Al / 2f);
+        abajo = k.C == Comp.Karaoke ? Al / 2 - 12 : k.C is Comp.Columna or Comp.Cinta || es == null || es.P.Count == 0 ? Al : Al / 2 + es.P.Max(p => p.Y + (p.H == 0 ? k.Tam : p.H) * 0.5f * p.K) + 10; con = aj?.Traducir == true && l.Trad != null && i >= 0 && i < l.Trad.Length && l.Trad[i] != "";
         if (k.C == Comp.Karaoke) Karaoke(l, t, k, pal);
         else if (k.C == Comp.Columna) Columna(l, i, k, pal, dt);
         else { if (vieja != null) { float q = (float)((t - vieja.Fin) / 0.26); if (q >= 1 || q < 0) vieja = null; else Pinta(vieja, t, pal, o, Math.Max(q, 0.001f)); } if (es != null) Pinta(es, t, pal, o, 0); }
@@ -166,7 +167,12 @@ public sealed class Letrero : IDisposable
         ctx.OMSetRenderTargets(destino); ctx.OMSetBlendState(null); ctx.RSSetViewport(0, 0, W, H); ctx.IASetInputLayout(null); ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList); ctx.VSSetShader(vs); ctx.PSSetShader(ps); ctx.PSSetConstantBuffer(0, cb); ctx.PSSetShaderResource(0, vista); ctx.PSSetSampler(0, smp); ctx.Draw(3, 0); ctx.PSSetShaderResource(0, null); return true;
     }
 
-    void Karaoke(Letra l, double t, Look k, Vector3[] pal)
+    /// La traduccion de la linea, debajo y en pequeno. Va aparte para que el acabado del estilo no la deforme.
+    public void Traduccion(ID2D1Bitmap1 destino, int W, int H, float esc, Letra l, double t)
+    {
+        int i = l.Indice(t); if (i < 0 || l.Trad == null || i >= l.Trad.Length || l.Trad[i] == "") return; float a = (float)Math.Clamp((t - l.Lineas[i].T + 0.08) / 0.3, 0, 1), tam = 25; string s = l.Trad[i]; d.Empezar(destino, esc, false); d.Correr(W / esc / 2 - An / 2f, H / esc / 2 - Al / 2f); float an = d.Ancho(s, tam, 550); if (an > An - 120) tam *= (An - 120) / an; d.Texto(s, 0, Math.Min(Al - 46, abajo), An, 40, tam, 550, 1, Color.White, 0.92f * a, 0.9f); d.Acabar();
+    }
+    bool con; void Karaoke(Letra l, double t, Look k, Vector3[] pal)
     {
         var (ahora, luego, va, en) = l.En(t); float s = Fuera(en), y = Al / 2 - 40 + (1 - s) * 26, tam = k.Tam; Color c = Escritorio.Mezcla(Paleta.Rgb(pal[1]), Color.White, 0.45f);
         if (ahora == "") { if (luego != "") for (int n = 0; n < 3; n++) d.Punto(An / 2 - 24 + n * 24, y + 10, 5 + 3 * MathF.Max(0, MathF.Sin((float)t * 3 - n * 0.7f)), Color.White, 0.75f); }
@@ -175,7 +181,7 @@ public sealed class Letrero : IDisposable
             float an = d.Ancho(ahora, tam, 700); if (an > An - 80) { tam *= (An - 80) / an; an = An - 80; } float x = (An - an) / 2; d.Texto(ahora, 0, y - 30, An, 60, tam, 700, 1, Color.White, 0.40f * s);
             d.Dc.PushAxisAlignedClip(new Vortice.RawRectF(0, y - 40, x + an * va, y + 44), AntialiasMode.PerPrimitive); d.Texto(ahora, 0, y - 30, An, 60, tam, 700, 1, c, s); d.Dc.PopAxisAlignedClip();
         }
-        d.Texto(luego, 40, y + 34, An - 80, 36, 22, 500, 1, Color.White, 0.55f * s);
+        d.Texto(luego, 40, y + (con ? 72 : 34), An - 80, 36, 22, 500, 1, Color.White, 0.55f * s);
     }
     void Columna(Letra l, int i, Look k, Vector3[] pal, double dt)
     {

@@ -27,7 +27,7 @@ public sealed class Cancion
 public sealed class Musica : IDisposable
 {
     public volatile Cancion Actual; public volatile Letra Letra; public event Action Cambio; readonly CancellationTokenSource fin = new(); GlobalSystemMediaTransportControlsSession ses; readonly Ajustes aj; int serie; string buscada; readonly Dictionary<string, DateTime> empezo = new();
-    public Web Web; public Filtro Filtro; public Func<bool> PropioSuena; bool enWeb; string fotoDe = "", fotoPide = ""; Bitmap fotoB; readonly SemaphoreSlim ya = new(0, 1); public void Despertar() { try { ya.Release(); } catch (SemaphoreFullException) { } }
+    public Func<Cancion> Prestada; public Web Web; public Filtro Filtro; public Func<bool> PropioSuena; bool enWeb; string fotoDe = "", fotoPide = ""; Bitmap fotoB; readonly SemaphoreSlim ya = new(0, 1); public void Despertar() { try { ya.Release(); } catch (SemaphoreFullException) { } }
     public Musica(Ajustes aj) { this.aj = aj; Task.Run(Bucle); }
 
     async Task Bucle()
@@ -44,6 +44,7 @@ public sealed class Musica : IDisposable
     async Task Mirar(GlobalSystemMediaTransportControlsSessionManager m)
     {
         if (Environment.GetEnvironmentVariable("AUREOLA_FINGE") is { Length: > 0 } fin) { if (fin[0] == '@') try { fin = File.ReadAllText(fin[1..]).Trim(); } catch (IOException) { return; } var tr = fin.Split('|'); string ti = tr.Length > 2 ? tr[2] : "prueba"; bool otra = Actual?.Titulo != ti; if (otra) _ = Task.Delay(30).ContinueWith(_ => Cambio?.Invoke()); Actual = new Cancion { App = tr[0], Proceso = tr[0], Titulo = ti, Artista = tr.Length > 1 ? tr[1] : "", Sonando = true, Duracion = 200, Pos = otra ? double.Parse(Environment.GetEnvironmentVariable("AUREOLA_DESDE") ?? "0") : Actual.Ahora, Serie = otra ? ++serie : Actual.Serie }; if (otra && aj.Fondo == 4) { var f0 = Actual; _ = Task.Run(async () => { var l0 = await Letra.Buscar(f0.Artista, f0.Titulo, 0); Letra = l0; }); } return; } // solo pruebas
+        if (Prestada != null) { var ant0 = Actual; var c0 = Prestada(); if (c0 == null) { Actual = null; Letra = null; buscada = null; return; } if (ant0?.Clave == c0.Clave) { c0.Serie = ant0.Serie; c0.Portada = ant0.Portada ?? c0.Portada; c0.Paleta = ant0.Paleta ?? c0.Paleta; } else c0.Serie = ++serie; Poner(c0, ant0); return; } // ensayos: solo lo suyo, nunca lo que oye el usuario
         GlobalSystemMediaTransportControlsSession mejor = null; GlobalSystemMediaTransportControlsSessionMediaProperties prop = null; int nota = -1; DateTime desde = default; bool solo = Environment.GetEnvironmentVariable("AUREOLA_SOLO_PROPIA") == "1";
         if (Environment.GetEnvironmentVariable("AUREOLA_SORDA") != "1") foreach (var s in m.GetSessions())
         {
@@ -106,7 +107,8 @@ public sealed class Musica : IDisposable
 
 public sealed class Letra
 {
-    public readonly List<(double T, string S)> Lineas = new();
+    public readonly List<(double T, string S)> Lineas = new(); /// La traduccion de cada linea, si se pidio; "" = esa no hace falta.
+    public volatile string[] Trad;
     static readonly HttpClient web = Web(); static HttpClient Web() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(9) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aureola/0.1"); return h; }
 
     public static Letra Leer(string lrc)

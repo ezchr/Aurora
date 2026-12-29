@@ -45,10 +45,10 @@ public sealed class SpotifyWeb : IServicio
 
     static Pista P(JsonElement x)
     {
-        string u = S(x, "uri"); bool vale = x.TryGetProperty("vale", out var v) && v.ValueKind == JsonValueKind.True; double d = x.TryGetProperty("dur", out var du) && du.TryGetDouble(out double q) ? q : 0; return new Pista { Id = (vale ? "sp:" : "falta:") + (vale ? u.Split(':')[^1] : u), Titulo = S(x, "titulo") is { Length: > 0 } t ? t : "Ya no está en Spotify", Artista = S(x, "artista"), Album = S(x, "album"), Foto = Web.Foto(S(x, "foto")), Dur = d, App = "Spotify", Cuando = DateTime.Now };
+        string u = S(x, "uri"); bool vale = x.TryGetProperty("vale", out var v) && v.ValueKind == JsonValueKind.True; double d = x.TryGetProperty("dur", out var du) && du.TryGetDouble(out double q) ? q : 0; return new Pista { Id = (vale ? "sp:" : "falta:") + (vale ? u.Split(':')[^1] : u), Titulo = S(x, "titulo") is { Length: > 0 } t ? t : Di("Ya no está en Spotify"), Artista = S(x, "artista"), Album = S(x, "album"), Foto = Web.Foto(S(x, "foto")), Dur = d, App = "Spotify", Cuando = DateTime.Now };
     }
     static IEnumerable<Pista> Canciones(JsonElement j) => j.TryGetProperty("canciones", out var l) && l.ValueKind == JsonValueKind.Array ? l.EnumerateArray().Select(P) : Array.Empty<Pista>();
-    public static string Porque(string por) => por switch { "cuenta" => "Entra con tu cuenta en la ventana de Spotify y vuelve a intentarlo.", "no existe" => "Esa lista no existe o es privada de otra persona.", "a medias" => "Spotify no terminó de dar la lista. Prueba otra vez.", "no suena" => "Spotify no quiso poner esa canción.", _ => "Spotify no contestó. Prueba otra vez." };
+    public static string Porque(string por) => por switch { "cuenta" => Di("Entra con tu cuenta en la ventana de Spotify y vuelve a intentarlo."), "no existe" => Di("Esa lista no existe o es privada de otra persona."), "a medias" => Di("Spotify no terminó de dar la lista. Prueba otra vez."), "no suena" => Di("Spotify no quiso poner esa canción."), _ => Di("Spotify no contestó. Prueba otra vez.") };
 
     public async Task Actualizar()
     {
@@ -62,7 +62,7 @@ public sealed class SpotifyWeb : IServicio
     {
         if (LeyendoCasa || !Conectada || (DateTime.UtcNow - casaEn).TotalMinutes < (Casa.Count > 0 ? 30 : 0.3)) return; LeyendoCasa = true; Task.Run(async () =>
         {
-            try { var r = await Pedir(new() { ["que"] = "casa" }, 24); if (Ok(r)) { Casa = r.GetProperty("grupos").EnumerateArray().Select(g => new Grupo(S(g, "titulo") is { Length: > 0 } t ? t : "Para empezar", Canciones(g).ToList(), g.GetProperty("listas").EnumerateArray().Select(x => new ListaYt { Id = S(x, "id"), Titulo = S(x, "titulo"), Sub = S(x, "sub"), Foto = Web.Foto(S(x, "foto")) }).ToList())).GroupBy(g => g.Titulo).Select(g => g.First()).OrderBy(g => g.Listas.Count(Suya) * 2 > g.Listas.Count ? 0 : g.Canciones.Count > 0 ? 1 : 2).ToList(); MalCasa = ""; Diario.Apuntar($"inicio de Spotify ({S(r, "via")}): {Casa.Count} grupos, {Casa.Sum(g => g.Canciones.Count)} canciones, {Casa.Sum(g => g.Listas.Count)} listas"); } else if (S(r, "por") != "otro") MalCasa = Porque(S(r, "por")); casaEn = S(r, "por") == "otro" ? default : DateTime.UtcNow; } catch (Exception e) { Diario.Apuntar("inicio de Spotify", e); casaEn = DateTime.UtcNow; } finally { LeyendoCasa = false; }
+            try { var r = await Pedir(new() { ["que"] = "casa" }, 24); if (Ok(r)) { Casa = r.GetProperty("grupos").EnumerateArray().Select(g => new Grupo(S(g, "titulo") is { Length: > 0 } t ? t : Di("Para empezar"), Canciones(g).ToList(), g.GetProperty("listas").EnumerateArray().Select(x => new ListaYt { Id = S(x, "id"), Titulo = S(x, "titulo"), Sub = S(x, "sub"), Foto = Web.Foto(S(x, "foto")) }).ToList())).GroupBy(g => g.Titulo).Select(g => g.First()).OrderBy(g => g.Listas.Count(Suya) * 2 > g.Listas.Count ? 0 : g.Canciones.Count > 0 ? 1 : 2).ToList(); MalCasa = ""; Diario.Apuntar($"inicio de Spotify ({S(r, "via")}): {Casa.Count} grupos, {Casa.Sum(g => g.Canciones.Count)} canciones, {Casa.Sum(g => g.Listas.Count)} listas"); } else if (S(r, "por") != "otro") MalCasa = Porque(S(r, "por")); casaEn = S(r, "por") == "otro" ? default : DateTime.UtcNow; } catch (Exception e) { Diario.Apuntar("inicio de Spotify", e); casaEn = DateTime.UtcNow; } finally { LeyendoCasa = false; }
         });
     }
     /// Lee una lista en trozos, en su orden. Verdadero si vino entera.
@@ -74,7 +74,7 @@ public sealed class SpotifyWeb : IServicio
         {
             int saltar = todo.Count, van = 0; var pe = new Dictionary<string, object> { ["que"] = "copia", ["id"] = id }; if (PorFilas) pe["filas"] = true; var r = await Pedir(pe, 240, j =>
             {
-                if (S(j, "nombre") != "") { no = S(j, "nombre"); fo = Web.Foto(S(j, "foto")); de = S(j, "de"); } if (j.TryGetProperty("total", out var t) && t.TryGetInt32(out int q)) tot = q; var l = Canciones(j).ToList(); if (l.Count == 0) return; int sobra = Math.Clamp(saltar - van, 0, l.Count); van += l.Count; if (sobra > 0) l = l.Skip(sobra).ToList(); /* si se corto a medias, lo ya leido no se repite */ if (l.Count == 0) return; todo.AddRange(l); parte?.Invoke(l); va?.Invoke($"{todo.Count} de {tot}");
+                if (S(j, "nombre") != "") { no = S(j, "nombre"); fo = Web.Foto(S(j, "foto")); de = S(j, "de"); } if (j.TryGetProperty("total", out var t) && t.TryGetInt32(out int q)) tot = q; var l = Canciones(j).ToList(); if (l.Count == 0) return; int sobra = Math.Clamp(saltar - van, 0, l.Count); van += l.Count; if (sobra > 0) l = l.Skip(sobra).ToList(); /* si se corto a medias, lo ya leido no se repite */ if (l.Count == 0) return; todo.AddRange(l); parte?.Invoke(l); va?.Invoke(Dif($"{todo.Count} de {tot}"));
             });
             if (Ok(r)) { if (S(r, "via") != "") Diario.Apuntar($"lista leida por filas: {todo.Count} de {tot}, {id.Split('/')[0]}"); return new(no, fo, de, tot, true, todo); } string por = S(r, "por"); if (por != "otro") Diario.Apuntar($"no se pudo leer {id}: {por}, {todo.Count} de {tot}"); if (por is "otro" or "recarga" && vez < 6) { await Task.Delay(1200); continue; } if (todo.Count == 0) throw new Exception(Porque(por)); return new(no, fo, de, tot, false, todo);
         }
@@ -84,7 +84,7 @@ public sealed class SpotifyWeb : IServicio
     async Task<bool> Poner(string id) { SuenaLista = ""; var r = await Pedir(new() { ["que"] = "toca", ["id"] = id, ["misma"] = true }, 34); Aviso = Ok(r) || S(r, "por") == "otro" ? "" : Porque(S(r, "por")); return Ok(r); }
     /// Pone una lista de Spotify tal cual, desde una cancion o desde el principio. A partir de ahi la lleva Spotify.
     public async Task<bool?> PonerLista(string id, string pista, int indice, bool azar) { SuenaLista = id; var r = await Pedir(new() { ["que"] = "lista", ["id"] = id, ["pista"] = pista ?? "", ["indice"] = indice, ["azar"] = azar }, 45); bool otro = S(r, "por") == "otro"; if (!Ok(r) && !otro) SuenaLista = ""; Aviso = Ok(r) || otro ? "" : Porque(S(r, "por")); return otro ? null : Ok(r); }
-    public void Pausar() => web.Mandar("parar"); public Task AbrirPestana() => Task.CompletedTask;
+    public void Pausar() => web.Mandar("parar"); public Task AbrirPestana() => Task.CompletedTask; public void DejarLista() => SuenaLista = "";
 
     /// Un enlace de Spotify pegado, en la forma en que aqui se nombran: playlist/ID, album/ID, track/ID. null si no lo es.
     public static string Enlace(string s) { var m = Regex.Match(s ?? "", @"(?:open\.spotify\.com/(?:intl-[\w-]+/)?(?:embed/)?|spotify:)(playlist|album|track)[/:]([0-9A-Za-z]{22})", RegexOptions.IgnoreCase); return m.Success ? m.Groups[1].Value.ToLowerInvariant() + "/" + m.Groups[2].Value : Regex.IsMatch(s ?? "", @"open\.spotify\.com/(?:intl-[\w-]+/)?collection/tracks") ? "collection/tracks" : null; }
@@ -121,6 +121,11 @@ public sealed class Turno : IDisposable
     public bool Saltar(Pista p) { int i; lock (k) { if (!viva) return false; i = cola.IndexOf(p); } if (i < 0) return false; Ir(i); return true; }
     /// Se oye despues de la que suena.
     public bool Luego(Pista p) { lock (k) { if (!viva) return false; cola.Insert(Math.Clamp(va + 1, 0, cola.Count), p); if (preparando) { gen++; preparando = false; } } Cambio?.Invoke(); return true; }
+    public List<Pista> Siguientes() { lock (k) return viva && va >= 0 ? cola.Skip(va + 1).ToList() : new(); }
+    /// Lo que viene, en otro orden, o con menos canciones.
+    public void PonerSiguientes(List<Pista> l) { lock (k) { if (!viva || va < 0) return; var era = va + 1 < cola.Count ? cola[va + 1] : null; cola = cola.Take(va + 1).Concat(l).ToList(); if (preparando && era != l.FirstOrDefault()) { gen++; preparando = false; } } Cambio?.Invoke(); }
+    /// Toma el mando de lo que ya esta sonando en Spotify, sin cortarlo: a partir de aqui el orden es este.
+    public void Adoptar(Pista ahora, List<Pista> l, string nombre) { lock (k) { cola = new List<Pista> { ahora }.Concat(l).ToList(); va = 0; viva = true; fallos = 0; Nombre = nombre; gen++; pedida = preparando = false; vista = true; resta = 99; fin = default; puesta = DateTime.UtcNow; pagina = web.Ahora?.Titulo ?? ""; sueTit = sueArt = ""; } sp.DejarLista(); Diario.Apuntar($"lista en Spotify: orden propio, {l.Count} canciones"); Cambio?.Invoke(); }
     public void Soltar(string porque = "") { lock (k) { if (!viva) return; viva = false; gen++; pedida = preparando = false; Aviso = porque; } if (porque != "") Diario.Apuntar("lista en Spotify: " + porque); Cambio?.Invoke(); }
 
     /// Los botones de anterior y siguiente, vengan de donde vengan. Falso: que los atienda Spotify.
@@ -135,11 +140,11 @@ public sealed class Turno : IDisposable
     {
         try
         {
-            Pista p; lock (k) { if (yo != gen || i >= cola.Count) return; p = cola[i]; } if (Codigo(p) == null) Aviso = $"Buscando «{p.Titulo}» en Spotify…"; string id = await Resolver(p); if (yo != gen) return; JsonElement r = default; string por = "no esta";
+            Pista p; lock (k) { if (yo != gen || i >= cola.Count) return; p = cola[i]; } if (Codigo(p) == null) Aviso = Dif($"Buscando «{p.Titulo}» en Spotify…"); string id = await Resolver(p); if (yo != gen) return; JsonElement r = default; string por = "no esta";
             if (id != null) for (int vez = 0; vez < 2; vez++) { Aviso = ""; bool misma = web.Ahora is { Toca: true } wa && Vecinas.Misma(p, new Cancion { Titulo = wa.Titulo, Artista = wa.Artista }); r = await sp.Pedir(new() { ["que"] = "toca", ["id"] = id, ["misma"] = misma }, 34); if (yo != gen) return; if (SpotifyWeb.Ok(r)) { Confirmar(r); Diario.Apuntar($"lista en Spotify: {i + 1} de {cola.Count} suena"); return; } por = SpotifyWeb.S(r, "por"); if (por == "cuenta") { Soltar(SpotifyWeb.Porque(por)); return; } if (por is not ("otro" or "recarga" or "no abre" or "sin respuesta")) break; await Task.Delay(700); if (yo != gen) return; }
-            Aviso = id == null ? $"«{p.Titulo}» no está en Spotify." : $"Spotify no pudo poner «{p.Titulo}»."; Diario.Apuntar("lista en Spotify: " + Aviso + " " + por); if (++fallos >= 4 || i + 1 >= cola.Count) { Soltar(fallos >= 4 ? "Varias canciones seguidas no se pudieron poner en Spotify." : Aviso); return; } await Task.Delay(900); if (yo == gen) Ir(i + 1);
+            Aviso = id == null ? Dif($"«{p.Titulo}» no está en Spotify.") : Dif($"Spotify no pudo poner «{p.Titulo}»."); Diario.Apuntar("lista en Spotify: " + Aviso + " " + por); if (++fallos >= 4 || i + 1 >= cola.Count) { Soltar(fallos >= 4 ? Di("Varias canciones seguidas no se pudieron poner en Spotify.") : Aviso); return; } await Task.Delay(900); if (yo == gen) Ir(i + 1);
         }
-        catch (Exception e) { Diario.Apuntar("lista en Spotify", e); if (yo == gen) Soltar("No se pudo poner la lista."); }
+        catch (Exception e) { Diario.Apuntar("lista en Spotify", e); if (yo == gen) Soltar(Di("No se pudo poner la lista.")); }
     }
     void Confirmar(JsonElement r) { lock (k) { pedida = false; vista = false; fallos = 0; puesta = DateTime.UtcNow; pagina = SpotifyWeb.S(r, "pagina"); sueTit = sueArt = ""; } /* lo primero que suene puede ser un anuncio: por eso no se da por bueno el titulo de ahora */ Aviso = ""; Cambio?.Invoke(); }
 
@@ -154,14 +159,14 @@ public sealed class Turno : IDisposable
     /// Tres veces por segundo: por donde va, y si toca preparar o poner la siguiente.
     void Mirar()
     {
-        Pista p, sig; int yo; lock (k) { if (!viva || pedida || va < 0 || va >= cola.Count) return; p = cola[va]; sig = va + 1 < cola.Count ? cola[va + 1] : null; yo = gen; } if (!sp.Puesta) { Soltar(); return; } var a = web.Ahora; var ya = DateTime.UtcNow; if (a == null) { if (!vista && (ya - puesta).TotalSeconds > 25) Soltar("Spotify dejó de sonar."); return; } if (a.Anuncio) { puesta = ya; return; } // los anuncios de la cuenta gratis suenan enteros
+        Pista p, sig; int yo; lock (k) { if (!viva || pedida || va < 0 || va >= cola.Count) return; p = cola[va]; sig = va + 1 < cola.Count ? cola[va + 1] : null; yo = gen; } if (!sp.Puesta) { Soltar(); return; } var a = web.Ahora; var ya = DateTime.UtcNow; if (a == null) { if (!vista && (ya - puesta).TotalSeconds > 25) Soltar(Di("Spotify dejó de sonar.")); return; } if (a.Anuncio) { puesta = ya; return; } // los anuncios de la cuenta gratis suenan enteros
         if (EsElla(a, p))
         {
             vista = true; double du = a.Dur, q = resta = du > 0 ? du - Pos(a) : 99; if (sig == null) { if (du > 0 && q < 1.5) Soltar(); return; }
             if (a.Toca) { fin = default; if (Codigo(sig) == null && (ya - puesta).TotalSeconds > 4 && q > 40 && !preparando) { preparando = true; _ = Task.Run(async () => { try { await Resolver(sig); } catch (Exception e) { Diario.Apuntar("lista en Spotify", e); } finally { lock (k) if (yo == gen) preparando = false; } }); } else if (!preparando && q is < 22 and > 2.2) { preparando = true; _ = Task.Run(() => Preparar(sig, yo)); } } else if (du > 0 && q < 0.8) { if (fin == default) fin = ya; else if ((ya - fin).TotalSeconds > 1.3) Seguir(yo); } return;
         }
         if (!vista) { double t = (ya - puesta).TotalSeconds; if (t > 12 && a.Dur > 60 || t > 100) { sueTit = a.Titulo; sueArt = a.Artista; } return; } // Spotify la llama de otra manera
-        if (preparando) { if (fin == default) fin = ya; if ((ya - fin).TotalSeconds < 20) return; } if (resta < 4) Seguir(yo); else Soltar("elegiste otra cancion en Spotify"); // acabo y Spotify siguio por su cuenta, o cambiaste tu
+        if (preparando) { if (fin == default) fin = ya; if ((ya - fin).TotalSeconds < 20) return; } if (resta < 4) Seguir(yo); else Soltar(Di("Elegiste otra canción en Spotify.")); // acabo y Spotify siguio por su cuenta, o cambiaste tu
     }
     void Seguir(int yo) { lock (k) if (yo != gen) return; if (va + 1 < cola.Count) Ir(va + 1); else Soltar(); }
     /// Con la que suena a punto de acabar: deja la siguiente abierta, y la pagina pulsa en el momento justo.

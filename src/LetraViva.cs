@@ -224,7 +224,7 @@ public sealed partial class LetraViva : IDisposable
     public void Muestra(ID3D11RenderTargetView destino, int W, int H, int esc, double seg, Vector3[] pal, Oido o, Cancion k)
     {
         var du = Duo; Duo = deMuestra; niv = Math.Clamp(MathF.Pow(Math.Max(0, o.Nivel), 0.55f) * 1.25f, 0, 1); can = k; Medidas(W, H); t = seg; bom = o.Bombo; tipos.Subir(30); PintarDibujos(); Tonos(pal); if (k?.Portada != null) Portada(k); if (foto == null) { using var b = new Bitmap(64, 64); using (var g = Graphics.FromImage(b)) using (var l = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, 64, 64), Paleta.Rgb(pal[0]), Paleta.Rgb(pal[^1]), 50f)) g.FillRectangle(l, 0, 0, 64, 64); foto = Subir(b); }
-        var s = muestras[esc]; if (s == null) { s = muestras[esc] = new Tramo { Esc = esc, Sem = 7 + esc * 131, A = 0, B = MuestraDura }; s.P.AddRange(Palabras("Baila conmigo", 0.35, 1.2, 0)); s.P.AddRange(Palabras("bajo la luna", 1.75, 1.3, 1)); s.P.AddRange(Palabras("toda la noche", 3.3, 1.3, 2)); foreach (var p in s.P) p.Li = p.L; Pide(s); } Escena(destino, W, H, s, 1, 1, true); Duo = du;
+        var s = muestras[esc]; if (s == null) { s = muestras[esc] = new Tramo { Esc = esc, Sem = 7 + esc * 131, A = 0, B = MuestraDura }; s.P.AddRange(Palabras(Di("Baila conmigo"), 0.35, 1.2, 0)); s.P.AddRange(Palabras(Di("bajo la luna"), 1.75, 1.3, 1)); s.P.AddRange(Palabras(Di("toda la noche"), 3.3, 1.3, 2)); foreach (var p in s.P) p.Li = p.L; Pide(s); } Escena(destino, W, H, s, 1, 1, true); Duo = du;
     }
 
     // ---- pintar ----

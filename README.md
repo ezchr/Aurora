@@ -4,6 +4,10 @@ Lights up the edges of your Windows screen in time with your music, and adds ani
 
 **[Download for Windows](https://github.com/ezchr/Aureola/releases/latest)** · [Español](README.es.md)
 
+[![Preview of the ad: lights, lyrics, karaoke and clips](docs/ad.webp)](docs/ad.mp4)
+
+**[Watch the ad with sound](docs/ad.mp4)** (52 seconds)
+
 ![Nine of the animated lyrics scenes](docs/scenes.jpg)
 
 ## Features
@@ -12,19 +16,25 @@ Lights up the edges of your Windows screen in time with your music, and adds ani
 - **Animated lyrics:** 21 full-screen scenes behind your desktop icons, in each song's colors.
 - **Duet:** gives each singer their own side, photo and lines. [How it works](docs/DUET.md)
 - **Synced lyrics:** 38 styles, on the desktop or on top of your windows, with timing adjustment per song.
+- **Karaoke:** lowers the singer in whatever is playing and shows big lyrics as they go. You choose how much voice to keep. Works best with songs that have synced lyrics.
+- **Translated lyrics:** adds the translation under each line. It runs on your PC and is off by default.
+- **Clips:** pick a few lines and save a vertical, square or horizontal video with animated lyrics. It has sound when the song is one of your files.
+- **Real lights:** keyboards, mice and motherboards through [OpenRGB](https://openrgb.org), and LED strips with [WLED](https://kno.wled.ge), follow the same light.
 - **Backgrounds:** music video previews, moving cover art or your own video. Can also be shown in front of everything.
 - **Player and clock:** 14 players and 7 clocks for your desktop, with volume and the previous and next songs.
 - **Player menus:** two drop-down menus, styled like the player you use. One picks where music plays; the other opens what you've played, what Spotify suggests for you and your playlists.
+- **Queue:** see what plays next, drag songs to reorder them, or take them out.
+- **Recap:** your week, month and year in music, with an image to share. It stays on your PC.
 - **Stickers:** turn any image into a desktop sticker that dances to the music. The background is removed on your PC.
 - **Sound:** 10-band equalizer, 18 presets and effects such as bass, reverb, 8D, lo-fi, pitch and vocal removal, for whichever app is playing.
 - **Library:** search, playlists, likes, history and most played. Copies Spotify playlists with the same songs, order and cover.
-- **Extras:** hide Aureola from screenshots and recordings, turn the light off in full screen, start with Windows.
+- **Extras:** English and Spanish, hide Aureola from screenshots and recordings, turn the light off in full screen, start with Windows.
 
 ![Sixteen of the light styles](docs/lights.jpg)
 
 ## Music sources
 
-Aureola follows the music app you already use and ignores videos and other sounds. In browsers, it accepts songs that name their album. You choose which apps count in **Sistema**.
+Aureola follows the music app you already use and ignores videos and other sounds. In browsers, it accepts songs that name their album. You choose which apps count in **System**.
 
 It can also play music itself. The first time, it asks where you listen and opens the sign-in page:
 
@@ -43,12 +53,12 @@ The app isn't code-signed. If Windows warns you, choose **More info**, then **Ru
 
 **Requires** 64-bit Windows 10 (2004 or later) or 11, and a DirectX 11 graphics card. You may also need:
 
-- [Visual C++](https://aka.ms/vs/17/release/vc_redist.x64.exe) for Duet and sticker cutouts
-- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) to play music services (included in Windows 11)
+- [Visual C++](https://aka.ms/vs/17/release/vc_redist.x64.exe) for karaoke, Duet and sticker cutouts
+- [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) to play music services and translate lyrics (included in Windows 11)
 
-The buttons are in Spanish; the **Guía** tab has a full guide in English.
+Aureola uses the language of your Windows, English or Spanish. You can change it in **System**. The **Guide** tab explains everything.
 
-<img src="docs/settings.png" width="420" alt="Settings window, showing the lyrics scenes">
+<img src="docs/settings.png" width="520" alt="Settings window, showing the lyrics scenes">
 
 ## Shortcuts
 
@@ -64,7 +74,7 @@ The buttons are in Spanish; the **Guía** tab has a full guide in English.
 
 No Aureola account, ads or analytics. Sound is analyzed on your PC and never uploaded, and the microphone is never used.
 
-To find lyrics, videos, covers and singers, Aureola sends song details to LRCLIB and Apple, and to Deezer when Duet is on. Apple also gets your library searches, or Spotify does if you play music from it, and Spotify gets track IDs when you use Spotify or Rustify. Two options for browsers are off by default because they send titles out: lyrics for videos (to LRCLIB and Apple) and checking whether something is a published song (to Apple and Deezer).
+To find lyrics, videos, covers and singers, Aureola sends song details to LRCLIB and Apple, and to Deezer when Duet is on. Apple also gets your library searches, or Spotify does if you play music from it, and Spotify gets track IDs when you use Spotify or Rustify. Translation happens on your PC; the first time you use a language, its model is downloaded from Mozilla (about 25 MB). Real lights only talk to OpenRGB and to the WLED devices on your own network. Your recap is never uploaded. Two options for browsers are off by default because they send titles out: lyrics for videos (to LRCLIB and Apple) and checking whether something is a published song (to Apple and Deezer).
 
 **Never share the `datos` folder: it holds your sign-in sessions.** It's next to the app, or in `%LOCALAPPDATA%\Aureola` if that location is read-only.
 
@@ -83,9 +93,11 @@ See the [development notes](docs/DEVELOPMENT.md) for how the code is organized.
 
 ## Good to know
 
-You use each music service with your own account and under its terms. Two features may stop working or not be allowed by the service: playing YouTube Music in a separate Brave window with its ad blocking (you can turn this off in **Plataformas**), and using Spotify's web player to read and play your playlists.
+You use each music service with your own account and under its terms. Two features may stop working or not be allowed by the service: playing YouTube Music in a separate Brave window with its ad blocking (you can turn this off in **Services**), and using Spotify's web player to read and play your playlists.
 
 Aureola isn't affiliated with any service or artist shown. Names, covers, photos, previews and lyrics belong to their owners.
+
+Music in the ad: [“This way >>”](https://ccmixter.org/files/scomber/45961) by ScOmBer, vocals by [Donnie Ozone](https://ccmixter.org/files/donnieozone/42767), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), edited. The songs in its playlists are made up.
 
 ## License
 

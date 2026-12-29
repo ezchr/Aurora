@@ -43,7 +43,7 @@ public sealed class Biblioteca
         string[] cs; Dictionary<string, Pista> ya; lock (K) { cs = T.Carpetas.ToArray(); ya = T.Local.GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase); }
         var res = new List<Pista>(); int n = 0; var op = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         foreach (var f in cs.Where(Directory.Exists).SelectMany(c => Directory.EnumerateFiles(c, "*", op)).Where(f => Ext.Contains(Path.GetExtension(f).ToLowerInvariant())).Distinct(StringComparer.OrdinalIgnoreCase))
-        { if (++n % 25 == 0) Estado = $"Leyendo canciones… {n}"; res.Add(ya.TryGetValue(f, out var p) ? p : LeerPista(f)); }
+        { if (++n % 25 == 0) Estado = Dif($"Leyendo canciones… {n}"); res.Add(ya.TryGetValue(f, out var p) ? p : LeerPista(f)); }
         lock (K) T.Local = res.OrderBy(p => p.Artista, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Album).ThenBy(p => p.Titulo).ToList(); Estado = ""; Cambio();
     }
     public static Pista LeerPista(string f)
@@ -60,7 +60,7 @@ public sealed class Biblioteca
     public List<Pista> Locales(string q) { string k = Clip.Llano(q); if (k == "") return new(); lock (K) return T.Local.Where(p => Clip.Llano(p.Titulo + p.Artista + p.Album).Contains(k)).Take(40).ToList(); }
     public async Task<List<Pista>> Buscar(string q, bool artista = false)
     {
-        var r = Locales(q); try { r.AddRange(await EnApple(q, artista)); } catch (Exception e) { Diario.Apuntar("buscar", e); if (r.Count == 0) Estado = "No se pudo buscar en internet. Revisa la conexión."; } return r;
+        var r = Locales(q); try { r.AddRange(await EnApple(q, artista)); } catch (Exception e) { Diario.Apuntar("buscar", e); if (r.Count == 0) Estado = Di("No se pudo buscar en internet. Revisa la conexión."); } return r;
     }
     /// El catalogo publico de Apple, en el pais que tenga puesto cada Windows.
     public static async Task<List<Pista>> EnApple(string q, bool artista = false)
@@ -85,7 +85,7 @@ public sealed class Biblioteca
     {
         Lista l; lock (K)
         {
-            l = T.Listas.FirstOrDefault(q => q.De == de); if (l == null) { string n = x.Nombre == "" ? "Lista de Spotify" : x.Nombre, m = n; for (int i = 2; T.Listas.Any(q => q.Nombre == m); i++) m = n + " (" + i + ")"; T.Listas.Add(l = new Lista { Nombre = m, De = de }); }
+            l = T.Listas.FirstOrDefault(q => q.De == de); if (l == null) { string n = x.Nombre == "" ? Di("Lista de Spotify") : x.Nombre, m = n; for (int i = 2; T.Listas.Any(q => q.Nombre == m); i++) m = n + " (" + i + ")"; T.Listas.Add(l = new Lista { Nombre = m, De = de }); }
             l.P = x.P.ToList(); l.Foto = x.Foto; l.Autor = x.De; l.Copiada = DateTime.Now; l.Tocada = false;
         }
         Cambio(); return l;
@@ -105,9 +105,9 @@ public sealed class Propio : IDisposable
     sealed class Hilo : ISampleProvider
     {
         public readonly Propio P; public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(48000, 2); public Hilo(Propio p) => P = p; float[] mio = new float[9600];
-        public int Read(float[] b, int o, int n) { if (mio.Length < n) mio = new float[n]; int k = P.Leer(mio, n); Array.Clear(mio, k, n - k); P.Mesa.Pasar(mio, n); float v = P.vol * P.Volumen; for (int i = 0; i < n; i++) { b[o + i] = mio[i] * v; } P.Oido.Meter(mio.AsSpan(0, n), 2); return n; }
+        public int Read(float[] b, int o, int n) { if (mio.Length < n) mio = new float[n]; bool toca = P.Sonando; int k = P.Leer(mio, n); Array.Clear(mio, k, n - k); if (P.Voz is { } vo) { if (toca || P.Sonando) vo.Pasar(mio, n); } P.Mesa.Pasar(mio, n); float v = P.vol * P.Volumen; for (int i = 0; i < n; i++) { b[o + i] = mio[i] * v; } P.Oido.Meter(mio.AsSpan(0, n), 2); return n; }
     }
-    static readonly bool Callada = Environment.GetEnvironmentVariable("AUREOLA_CALLADA") == "1"; public volatile float Volumen = 1; public readonly Mesa Mesa = new(); public readonly Oido Oido = new(48000); readonly object k = new(); MediaFoundationReader arch; ISampleProvider ent; float[] buf = new float[8192]; int bn, ch; double bp, paso; WasapiOut sal; volatile bool acabo; float vol = 1; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; readonly Timer reloj;
+    static readonly bool Callada = Environment.GetEnvironmentVariable("AUREOLA_CALLADA") == "1"; public volatile float Volumen = 1; public volatile SinVoz Voz; public readonly Mesa Mesa = new(); public readonly Oido Oido = new(48000); readonly object k = new(); MediaFoundationReader arch; ISampleProvider ent; float[] buf = new float[8192]; int bn, ch; double bp, paso; WasapiOut sal; volatile bool acabo; float vol = 1; readonly MediaPlayer mp = new(); readonly SystemMediaTransportControls st; readonly Timer reloj;
     public List<Pista> Cola = new(); public int Va = -1; public bool Azar; public int Repite; public float Velocidad = 1; public bool Sonando { get; private set; } public string Fallo; int cargas; readonly bool muda; Pista alAzar; readonly List<Pista> pasadas = new(); /* con azar: la que tocara, ya elegida, y el camino de vuelta */
     public Pista Ahora { get { lock (k) return Va >= 0 && Va < Cola.Count ? Cola[Va] : null; } }
 
@@ -146,6 +146,12 @@ public sealed class Propio : IDisposable
     public void Seguir(bool si) { lock (k) { if (arch == null) return; Sonando = si; } st.PlaybackStatus = si ? MediaPlaybackStatus.Playing : MediaPlaybackStatus.Paused; Tiempo(); }
     public void Ir(double s) { lock (k) { if (arch == null) return; arch.CurrentTime = TimeSpan.FromSeconds(Math.Clamp(s, 0, Math.Max(0, arch.TotalTime.TotalSeconds - 0.5))); bn = 0; bp = 0; } Tiempo(); }
     public void Mover(int d, bool solo = false, bool directo = false) { int n = Cola.Count; if (n == 0) return; if (d < 0 && Pos > 4 && !directo) { Ir(0); return; } var ya = Ahora; int i = Va + d; if (Azar && n > 1) lock (k) { if (d > 0) { i = Cola.IndexOf(Proxima()); alAzar = null; if (ya != null) pasadas.Add(ya); } else { i = -1; while (i < 0 && pasadas.Count > 0) { i = Cola.IndexOf(pasadas[^1]); pasadas.RemoveAt(pasadas.Count - 1); } if (i < 0) { Ir(0); return; } alAzar = ya; } } if (i >= n) { if (Repite == 1 || !solo) i = 0; else { st.PlaybackStatus = MediaPlaybackStatus.Stopped; st.IsEnabled = false; return; } } Cargar((i + n) % n); }
+    /// Lo que viene, entero, y ponerlo en otro orden.
+    public List<Pista> Siguientes() { lock (k) return Va < 0 ? new() : Cola.Skip(Va + 1).ToList(); }
+    public void PonerSiguientes(List<Pista> l) { lock (k) { if (Va < 0) return; Cola = Cola.Take(Va + 1).Concat(l).ToList(); alAzar = null; } }
+    public void Saltar(Pista p) { int i; lock (k) i = Cola.IndexOf(p); if (i >= 0) { alAzar = null; Cargar(i); } }
+    /// Deja de elegir sobre la marcha: baraja lo que queda y ese es el orden.
+    public void FijarAzar() { lock (k) { if (Va < 0) return; var ya = Cola[Va]; var r = Cola.Where(p => p != ya && !pasadas.Contains(p)).OrderBy(_ => Random.Shared.Next()).ToList(); if (alAzar != null && r.Remove(alAzar)) r.Insert(0, alAzar); Cola = pasadas.Where(Cola.Contains).Distinct().Append(ya).Concat(r).ToList(); Va = Cola.IndexOf(ya); Azar = false; alAzar = null; } }
     Pista Proxima() { if (alAzar == null || !Cola.Contains(alAzar) || alAzar == Ahora) alAzar = Cola.Count > 1 ? Cola[(Va + 1 + Random.Shared.Next(Cola.Count - 1)) % Cola.Count] : null; return alAzar; }
     /// La de antes y las que siguen en esta cola. Con azar solo se sabe una.
     public (Pista, List<Pista>) Vecinas(int cuantas)

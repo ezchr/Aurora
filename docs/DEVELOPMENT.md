@@ -21,8 +21,15 @@ Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D
 | `src/Filtro.cs` | Which apps and browser tabs count as music |
 | `src/Inicio.cs`, `web/cuenta.js` | First-run screens: pick a service, sign in, choose a few songs |
 | `src/Puente.cs`, `extension/` | Browser extension for YouTube Music, and the local bridge it talks to |
-| `src/Hojas.cs` | Settings and library windows |
-| `src/Ensayo.cs`, `Fotos.cs` | Automated runs and test renders |
+| `src/Hojas.cs`, `Paginas.cs` | Settings and library windows |
+| `src/SinVoz.cs`, `Karaoke.cs` | Karaoke: live vocal removal and the full-screen lyrics |
+| `src/Clipes.cs` | Saves clips with animated lyrics |
+| `src/Cola.cs` | The queue: order, remove and jump |
+| `src/Historial.cs`, `Resumen.cs` | Listening history and recap |
+| `src/Luces.cs` | Real lights: OpenRGB and WLED |
+| `src/Traductor.cs`, `web/traductor/` | Lyrics translation on the PC |
+| `src/Idioma.cs`, `ingles.txt` | English texts |
+| `src/Ensayo.cs`, `EnsayoB.cs`, `Fotos.cs` | Automated runs and test renders |
 
 ## Rules worth knowing
 
@@ -30,6 +37,10 @@ Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D
 - Anything a page keeps from Direct2D or Direct3D must be released in its `Soltar()`. Otherwise it breaks again after the graphics device is rebuilt.
 - Cover images (`Bitmap`) are shared between threads. Read them only inside `lock (bitmap)`.
 - Scene coordinates are pixels on a 1080-high screen, with the origin in the center. `encoge` shrinks them on narrower screens.
+
+### Adding a text
+
+Write it in Spanish inside `Di("…")`, or `Dif($"… {value}")` when it has values. Then add its English version to `src/ingles.txt` as `Spanish => English`, with `{0}` in place of each value. A text without a translation is shown in Spanish.
 
 ### Adding a lyrics scene
 
