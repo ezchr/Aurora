@@ -4,9 +4,9 @@ Ilumina los bordes de tu pantalla de Windows al ritmo de la música, y añade le
 
 **[Descargar para Windows](https://github.com/ezchr/Aureola/releases/latest)** · [English](README.md)
 
-[![Vista previa del anuncio: luces, letra, karaoke y clips](docs/anuncio.webp)](docs/anuncio.mp4)
+[![Vista previa del anuncio: luces, letra, karaoke y clips](docs/anuncio.webp)](https://cdn.jsdelivr.net/gh/ezchr/Aurora@v1.4.0/docs/anuncio.mp4)
 
-**[Ver el anuncio con sonido](docs/anuncio.mp4)** (53 segundos)
+**[Ver el anuncio con sonido](https://cdn.jsdelivr.net/gh/ezchr/Aurora@v1.4.0/docs/anuncio.mp4)** (53 segundos)
 
 ![Nueve de las escenas de letra animada](docs/scenes.jpg)
 

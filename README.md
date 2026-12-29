@@ -4,9 +4,9 @@ Lights up the edges of your Windows screen in time with your music, and adds ani
 
 **[Download for Windows](https://github.com/ezchr/Aureola/releases/latest)** · [Español](README.es.md)
 
-[![Preview of the ad: lights, lyrics, karaoke and clips](docs/ad.webp)](docs/ad.mp4)
+[![Preview of the ad: lights, lyrics, karaoke and clips](docs/ad.webp)](https://cdn.jsdelivr.net/gh/ezchr/Aurora@v1.4.0/docs/ad.mp4)
 
-**[Watch the ad with sound](docs/ad.mp4)** (52 seconds)
+**[Watch the ad with sound](https://cdn.jsdelivr.net/gh/ezchr/Aurora@v1.4.0/docs/ad.mp4)** (52 seconds)
 
 ![Nine of the animated lyrics scenes](docs/scenes.jpg)
 
