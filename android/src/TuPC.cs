@@ -27,7 +27,7 @@ namespace Aureola;
 static class PC
 {
     // Conexion propia: por su camino normal, Android no deja hablar sin cifrar, y dentro de casa la PC no tiene con que cifrar.
-    static readonly HttpClient red = new(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(2), PooledConnectionIdleTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromSeconds(4) }; public const int P0 = 47841, P1 = 47843;
+    static readonly HttpClient red = new(new SocketsHttpHandler { UseCookies = false, AllowAutoRedirect = false, UseProxy = false, ConnectTimeout = TimeSpan.FromSeconds(4), PooledConnectionIdleTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromSeconds(6) }; public const int P0 = 47841, P1 = 47843;
     public static bool Hay => Ajustes.PcDire != "" && Ajustes.PcClave != ""; public static void Olvida() { Ajustes.PcDire = Ajustes.PcClave = Ajustes.PcNombre = ""; }
     static bool DeCasa(IPAddress a)
     {
@@ -61,21 +61,21 @@ static class PC
     {
         var r = new HashSet<string>(); foreach (string a in new[] { Ajustes.PcDire.Split(':')[0], "8.8.8.8", "192.168.0.1", "10.0.0.1" }) try { if (!IPAddress.TryParse(a, out var ip)) continue; if (a != "8.8.8.8" && a == Ajustes.PcDire.Split(':')[0] && DeCasa(ip)) r.Add(a[..a.LastIndexOf('.')]); using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp); s.Connect(ip, 9); /* no manda nada: solo dice por donde saldria */ if ((s.LocalEndPoint as IPEndPoint)?.Address is { } yo && DeCasa(yo)) { string t = yo.ToString(); r.Add(t[..t.LastIndexOf('.')]); } } catch (SocketException) { } return r;
     }
-    static async Task<bool> Abre(string ip, int p, CancellationToken t) { using var c = new TcpClient(); using var lim = CancellationTokenSource.CreateLinkedTokenSource(t); lim.CancelAfter(700); try { await c.ConnectAsync(ip, p, lim.Token).ConfigureAwait(false); return true; } catch (Exception e) when (e is SocketException or OperationCanceledException) { return false; } }
-    /// Llama a cada puerta de la red de casa y avisa de las que contestan como Aureola.
+    static async Task<bool> Abre(string ip, int p, int ms, CancellationToken t) { using var c = new TcpClient(); using var lim = CancellationTokenSource.CreateLinkedTokenSource(t); lim.CancelAfter(ms); try { await c.ConnectAsync(ip, p, lim.Token).ConfigureAwait(false); return true; } catch (Exception e) when (e is SocketException or OperationCanceledException) { return false; } }
+    /// Llama a cada puerta de la red de casa y avisa de las que contestan como Aureola. Primero deprisa; si no sale ninguna, otra vez con mas paciencia, que hay telefonos y redes lentos.
     public static async Task Explora(Action<string, string> halla, CancellationToken t)
     {
         var redes = Redes(); var ips = redes.SelectMany(r => Enumerable.Range(1, 254).Select(n => r + "." + n)).ToList();
 #if PRUEBAS
         ips.Insert(0, "127.0.0.1");
 #endif
-        using var cupo = new SemaphoreSlim(48); async Task Una(string ip, int p) { try { await cupo.WaitAsync(t).ConfigureAwait(false); } catch (OperationCanceledException) { return; } try { if (!await Abre(ip, p, t).ConfigureAwait(false)) return; var (c, b) = await Va("/hola", null, $"{ip}:{p}", t).ConfigureAwait(false); if (c == 200 && Lee(b) is { } j && j.TryGetProperty("aureola", out _)) halla($"{ip}:{p}", S(j, "pc")); } finally { cupo.Release(); } }
-        await Task.WhenAll(ips.Select(x => Una(x, P0))).ConfigureAwait(false); if (!t.IsCancellationRequested) await Task.WhenAll(ips.SelectMany(x => new[] { Una(x, P0 + 1), Una(x, P1) })).ConfigureAwait(false);
+        using var cupo = new SemaphoreSlim(64); int van = 0; async Task Una(string ip, int p, int ms) { try { await cupo.WaitAsync(t).ConfigureAwait(false); } catch (OperationCanceledException) { return; } try { if (!await Abre(ip, p, ms, t).ConfigureAwait(false)) return; var (c, b) = await Va("/hola", null, $"{ip}:{p}", t).ConfigureAwait(false); if (c == 200 && Lee(b) is { } j && j.TryGetProperty("aureola", out _) && Interlocked.Increment(ref van) > 0) halla($"{ip}:{p}", S(j, "pc")); } finally { cupo.Release(); } }
+        await Task.WhenAll(ips.Select(x => Una(x, P0, 900))).ConfigureAwait(false); if (van == 0 && !t.IsCancellationRequested) await Task.WhenAll(ips.Select(x => Una(x, P0, 3000))).ConfigureAwait(false); if (!t.IsCancellationRequested) await Task.WhenAll(ips.SelectMany(x => new[] { Una(x, P0 + 1, 900), Una(x, P1, 900) })).ConfigureAwait(false);
     }
     /// El router le cambio la direccion: se busca otra vez, y vale la que acepte la llave que ya tenemos.
     public static async Task<bool> Rebusca()
     {
-        string antes = Ajustes.PcDire; using var fin = new CancellationTokenSource(TimeSpan.FromSeconds(16)); var van = new System.Collections.Concurrent.ConcurrentBag<string>(); await Explora((d, _) => van.Add(d), fin.Token); foreach (var d in van) { if (!Hay) return false; Ajustes.PcDire = d; if ((await Va("/estado", null, d)).Item1 == 200) return true; } if (Hay) Ajustes.PcDire = antes; return false;
+        string antes = Ajustes.PcDire; using var fin = new CancellationTokenSource(TimeSpan.FromSeconds(28)); var van = new System.Collections.Concurrent.ConcurrentBag<string>(); await Explora((d, _) => van.Add(d), fin.Token); foreach (var d in van) { if (!Hay) return false; Ajustes.PcDire = d; if ((await Va("/estado", null, d)).Item1 == 200) return true; } if (Hay) Ajustes.PcDire = antes; return false;
     }
 
     // ---- pedir permiso ----
