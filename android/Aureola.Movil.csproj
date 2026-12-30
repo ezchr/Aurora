@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android36.0</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Aureola</RootNamespace>
+    <AssemblyName>AureolaMovil</AssemblyName>
+    <ApplicationId>app.aureola.movil</ApplicationId>
+    <ApplicationTitle>Aureola</ApplicationTitle>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <NoWarn>$(NoWarn);CA1416;CS8602;CA1422</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <AndroidManifest>recursos/AndroidManifest.xml</AndroidManifest>
+    <MonoAndroidResourcePrefix>recursos</MonoAndroidResourcePrefix>
+    <MonoAndroidAssetsPrefix>activos</MonoAndroidAssetsPrefix>
+    <RuntimeIdentifiers Condition="'$(Solo)' == ''">android-arm64;android-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers Condition="'$(Solo)' != ''">$(Solo)</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <UseDefaultPublishRuntimeIdentifier>false</UseDefaultPublishRuntimeIdentifier>
+    <DefineConstants Condition="'$(Pruebas)' == '1'">$(DefineConstants);PRUEBAS</DefineConstants>
+    <BaseIntermediateOutputPath>obj$(Pruebas)/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <TrimMode>full</TrimMode>
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <AndroidLinkTool>r8</AndroidLinkTool>
+    <DebugType>none</DebugType>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+  </PropertyGroup>
+  <!-- La firma de lo que se publica no va en el repositorio. Sin ella, se firma con la de pruebas de .NET. -->
+  <Import Project="firma/clave.props" Condition="Exists('firma/clave.props')" />
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <AndroidResource Include="recursos/**/*" Exclude="recursos/AndroidManifest.xml" />
+    <AndroidAsset Include="fuentes/*.ttf" LogicalName="fuentes/%(Filename)%(Extension)" Link="activos/fuentes/%(Filename)%(Extension)" />
+    <AndroidAsset Include="fuentes/licencias/*.txt" Link="activos/fuentes/licencias/%(Filename)%(Extension)" />
+    <AndroidJavaSource Include="java/*.java" Bind="true" />
+    <EmbeddedResource Include="sombras/*.glsl" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="src/ingles.txt" LogicalName="ingles.txt" />
+  </ItemGroup>
+</Project>

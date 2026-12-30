@@ -28,7 +28,7 @@ public sealed class Vecinas : IDisposable
 
     public Vecinas(Musica mus, Servicio yt, Propio pro, Ajustes aj)
     {
-        this.mus = mus; this.yt = yt; this.pro = pro; this.aj = aj; try { veces = JsonSerializer.Deserialize<List<Vez>>(File.ReadAllText(Ruta)) ?? new(); } catch (IOException) { } catch (JsonException) { } mus.Cambio += () => { try { ya.Release(); } catch (SemaphoreFullException) { } }; /* otra cancion: se mira en el acto */ Task.Run(Bucle);
+        this.mus = mus; this.yt = yt; this.pro = pro; this.aj = aj; try { veces = JsonSerializer.Deserialize(File.ReadAllText(Ruta), Hecho.Default.ListVez) ?? new(); } catch (IOException) { } catch (JsonException) { } mus.Cambio += () => { try { ya.Release(); } catch (SemaphoreFullException) { } }; /* otra cancion: se mira en el acto */ Task.Run(Bucle);
     }
     async Task Bucle() { Limpiar(); while (!fin.IsCancellationRequested) { try { Ahora = Mirar(mus.Actual); } catch (Exception e) { Diario.Apuntar("vecinas", e); } try { await ya.WaitAsync(400, fin.Token); } catch (OperationCanceledException) { } } }
 
@@ -65,7 +65,7 @@ public sealed class Vecinas : IDisposable
         if (c.Artista == "") return; var v = new Vez { T = c.Titulo, A = c.Artista, App = c.App, Foto = (rus.Es(c) ? rus.Portada(c) : null) ?? c.Foto ?? "", Cuando = DateTime.Now }; string k = Clip.Llano(v.Clave);
         // Una cinta por app: volver a la de antes rebobina, elegir otra corta lo que habia despues.
         var (cin, va) = cintas.TryGetValue(c.App, out var x) ? x : (new List<Vez>(), -1); if (va >= 0 && Clip.Llano(cin[va].Clave) == k) return; if (va > 0 && Clip.Llano(cin[va - 1].Clave) == k) va--; else if (va >= 0 && va + 1 < cin.Count && Clip.Llano(cin[va + 1].Clave) == k) va++; else { cin.RemoveRange(va + 1, cin.Count - va - 1); cin.Add(v); va++; if (cin.Count > 200) { cin.RemoveAt(0); va--; } } cintas[c.App] = (cin, va);
-        veces.Add(v); if (veces.Count > Tope) veces.RemoveRange(0, veces.Count - Tope); try { Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta + ".nueva", JsonSerializer.Serialize(veces)); File.Move(Ruta + ".nueva", Ruta, true); } catch (Exception e) { Diario.Apuntar("seguidas", e); }
+        veces.Add(v); if (veces.Count > Tope) veces.RemoveRange(0, veces.Count - Tope); try { Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta + ".nueva", JsonSerializer.Serialize(veces, Hecho.Default.ListVez)); File.Move(Ruta + ".nueva", Ruta, true); } catch (Exception e) { Diario.Apuntar("seguidas", e); }
     }
     Pista DeCinta(Cancion c) { if (!cintas.TryGetValue(c.App, out var x) || x.Va < 0) return null; bool En(int i) => i >= 0 && i < x.Cinta.Count && x.Cinta[i].Clave == c.Clave; int j = En(x.Va) ? x.Va - 1 : En(x.Va - 1) ? x.Va - 2 : x.Va; return j >= 0 ? x.Cinta[j].P : null; } // vale tambien en el segundo en que aun no esta anotada
     /// Lo que mas veces ha sonado justo antes (-1) o justo despues (1) de esta cancion en esta app.
@@ -97,7 +97,7 @@ public sealed class Rustify : IDisposable
     static string Ruta => Path.Combine(Ajustes.Carpeta, "rustify.json"); static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(9) };
     readonly ConcurrentDictionary<string, Pista> fichas = new(); readonly ConcurrentDictionary<string, DateTime> pedidas = new(); List<(string Id, DateTime T)> historia = new(); DateTime leida; readonly CancellationTokenSource fin = new(); (string Id, DateTime C, DateTime M)[] cache = Array.Empty<(string, DateTime, DateTime)>();
 
-    public Rustify() { try { foreach (var (k, p) in JsonSerializer.Deserialize<Dictionary<string, Pista>>(File.ReadAllText(Ruta)) ?? new()) fichas[k] = p; } catch (IOException) { } catch (JsonException) { } }
+    public Rustify() { try { foreach (var (k, p) in JsonSerializer.Deserialize(File.ReadAllText(Ruta), Hecho.Default.DictionaryStringPista) ?? new()) fichas[k] = p; } catch (IOException) { } catch (JsonException) { } }
     (string Clave, string Id) firme; public string Portada(Cancion c) { string k = Clip.Llano(c.Clave); var f = fichas.Values.FirstOrDefault(p => p.Foto != "" && Clip.Llano(p.Clave) == k)?.Foto; return f; }
     public bool Es(Cancion c) => c.App.StartsWith("Rustify", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(Base, "cache", "audio"));
 

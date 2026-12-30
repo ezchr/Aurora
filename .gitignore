@@ -9,3 +9,8 @@
 *.user
 .vs/
 .vscode/
+# Android build output, and the key that signs the published app
+/android/bin/
+/android/obj*/
+/android/salida/
+/android/firma/

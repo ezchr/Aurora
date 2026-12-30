@@ -31,10 +31,12 @@ public sealed class Cristal : IDisposable
 
     /// El fondo de Windows de ahora mismo. Si el archivo original ya no esta, Windows guarda una copia.
     static string Papel() { string p = null; try { using var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"); p = k?.GetValue("WallPaper") as string; } catch { } if (string.IsNullOrEmpty(p)) return null; if (File.Exists(p)) return p; p = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes\TranscodedWallpaper"); return File.Exists(p) ? p : null; }
+    static Task<(string, Bitmap)> pronto; public static void Adelantar() => pronto = Task.Run(() => { string p = Papel(); try { return (p, Leer(p)); } catch (Exception) { return ((string)null, (Bitmap)null); } });
+    static Bitmap Leer(string p) { using var ms = p == null ? null : new MemoryStream(File.ReadAllBytes(p)); using var i = ms == null ? null : new Bitmap(ms); var b = new Bitmap(i == null ? 8 : Math.Min(1600, i.Width), i == null ? 8 : Math.Max(1, (int)(i.Height * Math.Min(1.0, 1600.0 / i.Width)))); using (var g = Graphics.FromImage(b)) { if (i == null) g.Clear(SystemColors.Desktop); else g.DrawImage(i, 0, 0, b.Width, b.Height); } return b; }
     void Mirar(double ya)
     {
-        if (ya - revisa < 4) return; revisa = ya; string p = PapelRuta ?? Papel(), k = p == null ? "" : p + File.GetLastWriteTimeUtc(p).Ticks; if (k == papelDe && papel != null) return; papelDe = k; sucio = true; papel?.Dispose(); papel = null;
-        try { using var ms = p == null ? null : new MemoryStream(File.ReadAllBytes(p)); using var i = ms == null ? null : new Bitmap(ms); using var b = new Bitmap(i == null ? 8 : Math.Min(1600, i.Width), i == null ? 8 : Math.Max(1, (int)(i.Height * Math.Min(1.0, 1600.0 / i.Width)))); using (var g = Graphics.FromImage(b)) { if (i == null) g.Clear(SystemColors.Desktop); else g.DrawImage(i, 0, 0, b.Width, b.Height); } pw = b.Width; ph = b.Height; papel = Subir(b); }
+        if (ya - revisa < 4) return; revisa = ya; string p = PapelRuta ?? Papel(), k = p == null ? "" : p + File.GetLastWriteTimeUtc(p).Ticks; if (k == papelDe && papel != null) return; papelDe = k; sucio = true; papel?.Dispose(); papel = null; var t = Interlocked.Exchange(ref pronto, null);
+        try { Bitmap ya0 = null; if (t != null) { var (de, m) = t.GetAwaiter().GetResult(); if (de == p) ya0 = m; else m?.Dispose(); } using var b = ya0 ?? Leer(p); pw = b.Width; ph = b.Height; papel = Subir(b); }
         catch (Exception e) { Diario.Apuntar("fondo de Windows", e); using var b = new Bitmap(8, 8); using (var g = Graphics.FromImage(b)) g.Clear(SystemColors.Desktop); pw = ph = 8; papel = Subir(b); }
     }
     ID3D11ShaderResourceView Subir(Bitmap m) { lock (m) return Subir_(m); }
@@ -68,7 +70,7 @@ public sealed class Cristal : IDisposable
 public sealed class Estampas : IDisposable
 {
     readonly Dictionary<string, ID2D1Bitmap1> hechas = new(); readonly HashSet<string> pedidas = new(); readonly ConcurrentQueue<(string, Bitmap)> listas = new(); static readonly SemaphoreSlim turno = new(3); public int Van;
-    public ID2D1Bitmap1 Dame(Dibujo d, string f) { while (listas.TryDequeue(out var x)) { hechas[x.Item1] = d.Subir(x.Item2); x.Item2.Dispose(); Van++; } if (string.IsNullOrEmpty(f)) return null; if (hechas.TryGetValue(f, out var b)) return b; if (hechas.Count > 80) { foreach (var v in hechas.Values) v.Dispose(); hechas.Clear(); pedidas.Clear(); } if (pedidas.Add(f)) Task.Run(async () => { await turno.WaitAsync(); try { var i = await Biblioteca.Portada(f, 200); if (i != null) listas.Enqueue((f, i)); } finally { turno.Release(); } }); return null; }
+    public ID2D1Bitmap1 Dame(Dibujo d, string f) { while (listas.TryDequeue(out var x)) { hechas[x.Item1] = d.Subir(x.Item2); x.Item2.Dispose(); Van++; } if (string.IsNullOrEmpty(f)) return null; if (hechas.TryGetValue(f, out var b)) return b; if (hechas.Count > 80) { foreach (var v in hechas.Values) d.Luego(v); hechas.Clear(); pedidas.Clear(); } if (pedidas.Add(f)) Task.Run(async () => { await turno.WaitAsync(); try { var i = await Biblioteca.Portada(f, 200); if (i != null) listas.Enqueue((f, i)); } finally { turno.Release(); } }); return null; }
     public void Dispose() => Soltar(); public void Soltar() { foreach (var v in hechas.Values) v.Dispose(); hechas.Clear(); pedidas.Clear(); }
 }
 

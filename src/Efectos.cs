@@ -2,6 +2,9 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Text.Json;
 using System.Threading;
 using NAudio.CoreAudioApi;
@@ -30,6 +33,16 @@ public sealed class Mesa
 {
     const float Hz = 48000; static readonly float[] Frec = { 31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000 };
     struct Bi { float b0, b1, b2, a1, a2, x1, x2, y1, y2; float Q(float x) { float y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = MathF.Abs(y) < 1e-20f ? 0 : y; return y; } public float Paso(float x) => Q(x);
+        /// Una cadena de filtros sobre los dos canales a la vez. La cuenta es la misma que en Q, en el mismo orden.
+        public static void Cadena(Bi[,] f, int cuantos, float[] l, float[] r, int n)
+        {
+            var no = Vector128.Create(1e-20f); for (int k = 0; k < cuantos; k++)
+            {
+                ref Bi a = ref f[0, k]; ref Bi b = ref f[1, k]; var B0 = Vector128.Create(a.b0, b.b0, 0, 0); var B1 = Vector128.Create(a.b1, b.b1, 0, 0); var B2 = Vector128.Create(a.b2, b.b2, 0, 0); var A1 = Vector128.Create(a.a1, b.a1, 0, 0); var A2 = Vector128.Create(a.a2, b.a2, 0, 0); var X1 = Vector128.Create(a.x1, b.x1, 0, 0); var X2 = Vector128.Create(a.x2, b.x2, 0, 0); var Y1 = Vector128.Create(a.y1, b.y1, 0, 0); var Y2 = Vector128.Create(a.y2, b.y2, 0, 0);
+                for (int i = 0; i < n; i++) { var x = Vector128.Create(l[i], r[i], 0, 0); var y = B0 * x + B1 * X1 + B2 * X2 - A1 * Y1 - A2 * Y2; X2 = X1; X1 = x; Y2 = Y1; Y1 = Vector128.AndNot(y, Vector128.LessThan(Vector128.Abs(y), no)); l[i] = y.GetElement(0); r[i] = y.GetElement(1); }
+                a.x1 = X1.GetElement(0); b.x1 = X1.GetElement(1); a.x2 = X2.GetElement(0); b.x2 = X2.GetElement(1); a.y1 = Y1.GetElement(0); b.y1 = Y1.GetElement(1); a.y2 = Y2.GetElement(0); b.y2 = Y2.GetElement(1);
+            }
+        }
         void N(float a0) { b0 /= a0; b1 /= a0; b2 /= a0; a1 /= a0; a2 /= a0; }
         public void Pico(float f, float q, float db) { float A = MathF.Pow(10, db / 40), w = MathF.Tau * f / Hz, al = MathF.Sin(w) / (2 * q), c = MathF.Cos(w); b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a1 = -2 * c; a2 = 1 - al / A; N(1 + al / A); }
         public void Bajo(float f, float q) { float w = MathF.Tau * f / Hz, al = MathF.Sin(w) / (2 * q), c = MathF.Cos(w); b1 = 1 - c; b0 = b2 = b1 / 2; a1 = -2 * c; a2 = 1 - al; N(1 + al); }
@@ -47,14 +60,32 @@ public sealed class Mesa
     }
     float Az() { sem = sem * 1664525 + 1013904223; return (sem >> 9) / 4194304f - 1; }
 
+    /// La sala, por trozos mas cortos que su cola mas corta: cada peine y cada pasatodo recorre su memoria de seguido. Mismas cuentas y mismo orden que muestra a muestra.
+    readonly float[] sl = new float[Trozo], sr = new float[Trozo], se = new float[Trozo], sy = new float[Trozo]; const int Trozo = 240;
+    void Sala(int n)
+    {
+        float vu = 0.70f + 0.255f * s.Tamano, am = 0.42f - 0.22f * s.Tamano, seco = 1 - 0.40f * s.Sala; for (int i = 0; i < n; i++) se[i] = (sl[i] + sr[i]) * 0.016f;
+        for (int c = 0; c < 2; c++)
+        {
+            var v = c == 0 ? sl : sr; Array.Clear(sy); for (int k = 0; k < 8; k++)
+            {
+                var q = pe[c, k]; int p = pi[c, k]; float f = pf[c, k]; for (int i = 0; i < n;) { int m = Math.Min(n - i, q.Length - p); var Q = q.AsSpan(p, m); var Y = sy.AsSpan(i, m); var E = se.AsSpan(i, m); for (int j = 0; j < Q.Length && j < Y.Length && j < E.Length; j++) { float z = Q[j]; Y[j] += z; f = z * (1 - am) + f * am; if (MathF.Abs(f) < 1e-15f) f = 0; Q[j] = E[j] + f * vu; } i += m; p += m; if (p == q.Length) p = 0; } pi[c, k] = p; pf[c, k] = f;
+            }
+            for (int k = 0; k < 4; k++) { var q = to[c, k]; int p = ti[c, k]; for (int i = 0; i < n;) { int m = Math.Min(n - i, q.Length - p), j = 0, w = Vector<float>.Count; var Q = q.AsSpan(p, m); var Y = sy.AsSpan(i, m); for (; j + w <= m; j += w) { var z = new Vector<float>(Q[j..]); var y = new Vector<float>(Y[j..]); (y + z * 0.5f).CopyTo(Q[j..]); (z - y).CopyTo(Y[j..]); } for (; j < m; j++) { float z = Q[j]; Q[j] = Y[j] + z * 0.5f; Y[j] = z - Y[j]; } i += m; p += m; if (p == q.Length) p = 0; } ti[c, k] = p; }
+            for (int i = 0; i < n; i++) v[i] = v[i] * seco + sy[i] * 1.15f * s.Sala;
+        }
+    }
     public void Pasar(float[] b, int n)
     {
         var nu = llega; if (nu != null) { llega = null; s = nu; Afinar(); } if (!Activa) return; bool hayEq = s.Eq.Any(x => MathF.Abs(x) > 0.05f); float razon = MathF.Pow(2, s.Tono / 12), baja = hayEq || s.Graves > 0 ? MathF.Pow(10, -(MathF.Max(0, s.Eq.Max()) * 0.35f + s.Graves * 3.5f) / 20) : 1; Span<float> v = stackalloc float[2], seco = stackalloc float[2];
-        for (int i = 0; i + 1 < n; i += 2)
+        bool sueltos = MathF.Abs(s.Tono) > 0.01f || s.Lofi > 0 || s.Radio > 0 || s.Pared > 0 || s.Ancho != 0 || s.Gira > 0 || s.Eco > 0; for (int de = 0; de + 1 < n; de += Trozo * 2)
         {
-            v[0] = b[i] * baja; v[1] = b[i + 1] * baja;
-            if (s.SinVoz > 0) { float m = (v[0] + v[1]) / 2, l = (v[0] - v[1]) / 2, me = va[0].Paso(vb[0].Paso(m)); m -= me * s.SinVoz; v[0] = m + l; v[1] = m - l; } // la voz suele ir al centro: se quita el centro en su registro
-            for (int c = 0; c < 2; c++) { float x = v[c]; if (hayEq) for (int k = 0; k < 10; k++) x = eq[c, k].Paso(x); if (s.Graves > 0) x = gra[c].Paso(x); v[c] = x; }
+        int cu = Math.Min(Trozo, (n - de) / 2); for (int j = 0; j < cu; j++) { sl[j] = b[de + j * 2] * baja; sr[j] = b[de + j * 2 + 1] * baja; }
+        if (s.SinVoz > 0) for (int j = 0; j < cu; j++) { float m = (sl[j] + sr[j]) / 2, l = (sl[j] - sr[j]) / 2, me = va[0].Paso(vb[0].Paso(m)); m -= me * s.SinVoz; sl[j] = m + l; sr[j] = m - l; } // la voz suele ir al centro: se quita el centro en su registro
+        if (hayEq) Bi.Cadena(eq, 10, sl, sr, cu); if (s.Graves > 0) for (int j = 0; j < cu; j++) { sl[j] = gra[0].Paso(sl[j]); sr[j] = gra[1].Paso(sr[j]); }
+        if (sueltos) for (int j = 0; j < cu; j++)
+        {
+            v[0] = sl[j]; v[1] = sr[j];
             if (MathF.Abs(s.Tono) > 0.01f)
             {   // dos lectores que se relevan sobre una cola corta
                 const float V = 2600; for (int c = 0; c < 2; c++) ton[c][tw] = v[c]; fase += (1 - razon) / V; fase -= MathF.Floor(fase); for (int c = 0; c < 2; c++) { float r = 0; for (int q = 0; q < 2; q++) { float f = fase + q * 0.5f; f -= MathF.Floor(f); float at = f * V + 2, p = tw - at; if (p < 0) p += 8192; int p0 = (int)p; float fr = p - p0, y = ton[c][p0 & 8191] * (1 - fr) + ton[c][(p0 + 1) & 8191] * fr, w = MathF.Sin(MathF.PI * f); r += y * w * w; } v[c] = r; } tw = (tw + 1) & 8191;
@@ -71,13 +102,16 @@ public sealed class Mesa
                 ang += MathF.Tau / (Hz * 8.5f); if (ang > MathF.Tau) ang -= MathF.Tau; float si = MathF.Sin(ang), m = (v[0] + v[1]) / 2, l = (v[0] - v[1]) / 2 * 0.35f, fr = 0.86f + 0.14f * MathF.Cos(ang); gir[0][gw] = m + l; gir[1][gw] = m - l; float r0 = gir[0][(gw - (int)(MathF.Max(0, si) * 28) + 256) & 255], r1 = gir[1][(gw - (int)(MathF.Max(0, -si) * 28) + 256) & 255]; gw = (gw + 1) & 255; float gi = MathF.Sqrt(0.5f - 0.44f * si) * 1.38f * fr, gd = MathF.Sqrt(0.5f + 0.44f * si) * 1.38f * fr; v[0] += (r0 * gi - v[0]) * s.Gira; v[1] += (r1 * gd - v[1]) * s.Gira;
             }
             if (s.Eco > 0) { int at = 17280; for (int c = 0; c < 2; c++) { float y = ecoB[c][(ew - at + 48000) % 48000]; ecoB[1 - c][ew] = v[c] + y * 0.52f * s.Eco; seco[c] = y; } v[0] += seco[0] * s.Eco * 0.7f; v[1] += seco[1] * s.Eco * 0.7f; ew = (ew + 1) % 48000; }
-            if (s.Sala > 0)
-            {
-                float en = (v[0] + v[1]) * 0.016f, vu = 0.70f + 0.255f * s.Tamano, am = 0.42f - 0.22f * s.Tamano; for (int c = 0; c < 2; c++) { float y = 0; for (int k = 0; k < 8; k++) { var q = pe[c, k]; int p = pi[c, k]; float z = q[p]; y += z; pf[c, k] = z * (1 - am) + pf[c, k] * am; if (MathF.Abs(pf[c, k]) < 1e-15f) pf[c, k] = 0; q[p] = en + pf[c, k] * vu; pi[c, k] = p + 1 == q.Length ? 0 : p + 1; } for (int k = 0; k < 4; k++) { var q = to[c, k]; int p = ti[c, k]; float z = q[p]; q[p] = y + z * 0.5f; y = z - y; ti[c, k] = p + 1 == q.Length ? 0 : p + 1; } v[c] = v[c] * (1 - 0.40f * s.Sala) + y * 1.15f * s.Sala; }
-            }
+            sl[j] = v[0]; sr[j] = v[1];
+        }
+        if (s.Sala > 0) Sala(cu);
+        for (int j = 0, i = de; j < cu; j++, i += 2)
+        {
+            v[0] = sl[j]; v[1] = sr[j];
             if (s.Nocturno > 0) { float p = MathF.Max(MathF.Abs(v[0]), MathF.Abs(v[1])); sala += (p - sala) * (p > sala ? 0.004 : 0.00004); double g = Math.Min(4, 0.34 / Math.Max(0.02, sala)); g = 1 + (Math.Min(g, 3.2) * 0.8 - 1) * s.Nocturno; comp += (g - comp) * 0.002; v[0] *= (float)comp; v[1] *= (float)comp; }
             // Freno final: nunca distorsiona por pasarse de volumen.
             float pi2 = MathF.Max(MathF.Abs(v[0]), MathF.Abs(v[1])); double ob = pi2 * lim > 0.96 ? 0.96 / pi2 : lim + (1 - lim) * 0.00006; lim = Math.Min(ob, 1); b[i] = (float)Math.Clamp(v[0] * lim, -0.99, 0.99); b[i + 1] = (float)Math.Clamp(v[1] * lim, -0.99, 0.99);
+        }
         }
     }
 }
@@ -100,13 +134,27 @@ public sealed class Intermedio : IDisposable
     {
         using var en = new MMDeviceEnumerator(); foreach (var d in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)) using (d) { var ss = d.AudioSessionManager.Sessions; for (int i = 0; i < ss.Count; i++) using (var s = ss[i]) { try { using var p = Process.GetProcessById((int)s.GetProcessID); if (string.Equals(p.ProcessName, app, StringComparison.OrdinalIgnoreCase)) s.SimpleAudioVolume.Volume = f(s.SimpleAudioVolume.Volume); } catch (ArgumentException) { } } }
     }
+    /// Lo mismo, pero sin recorrer cada vez todas las sesiones del PC: las de esa app se guardan unos segundos.
+    static readonly object kg = new(); static string gApp; static long gHasta; static readonly System.Collections.Generic.List<AudioSessionControl> gSes = new();
+    static float Leido(string app)
+    {
+        lock (kg)
+        {
+            long ya = Environment.TickCount64; if (gApp != app || ya > gHasta)
+            {
+                foreach (var s in gSes) s.Dispose(); gSes.Clear(); gApp = app; using var en = new MMDeviceEnumerator(); foreach (var d in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)) using (d) { var ss = d.AudioSessionManager.Sessions; for (int i = 0; i < ss.Count; i++) { var s = ss[i]; bool es = false; try { using var p = Process.GetProcessById((int)s.GetProcessID); es = string.Equals(p.ProcessName, app, StringComparison.OrdinalIgnoreCase); } catch (ArgumentException) { } if (es) gSes.Add(s); else s.Dispose(); } }
+                gHasta = ya + (gSes.Count > 0 ? 8000 : 4000);
+            }
+            float v = -1; try { foreach (var s in gSes) v = Math.Max(v, s.SimpleAudioVolume.Volume); } catch (System.Runtime.InteropServices.COMException) { gHasta = 0; } return v;
+        }
+    }
     public static float Volumen(string app) { float v = -1; PorSesion(app, x => { v = Math.Max(v, x); return x; }); return v; }
     /// Baja y sube el volumen de la plataforma que toca dentro de Aureola: lo hace su propia ventana, sin tocar el mezclador de Windows.
     public static Func<float, bool> DeWeb; public static Func<float> WebDice; long bajado; /// Ya esta bajada la app de verdad? Hasta entonces no se amplifica ni se saca nada: seria un golpe de sonido.
     bool Bajada { get { if (app == "web" && MathF.Abs((WebDice?.Invoke() ?? 0) - Resto) > Resto * 0.2f) { bajado = Stopwatch.GetTimestamp(); return false; } return Stopwatch.GetElapsedTime(bajado).TotalSeconds > 0.15; } }
     static Intermedio puesto; static readonly object uno = new();
     /// El volumen de verdad de una app, aunque ahora este bajada por los efectos. -1 si no tiene sonido.
-    public static float Real(string a) { lock (uno) { if (puesto?.app == a) return puesto.original; float v = Volumen(a); return Debe().TryGetValue(a, out var d) && v >= 0 && v <= d * Resto * 1.6f ? d : v; } }
+    public static float Real(string a) { lock (uno) { if (puesto?.app == a) return puesto.original; float v = Leido(a); return v >= 0 && Debe().TryGetValue(a, out var d) && v >= 0 && v <= d * Resto * 1.6f ? d : v; } }
     public static void Ajustar(string a, float v) { lock (uno) { if (puesto?.app == a) { puesto.original = v; Deber(a, v); PorSesion(a, _ => v * Resto); } else PorSesion(a, _ => v); } }
     public bool Entrar(string nombre) { if (app == nombre) return true; lock (uno) { bool si = Poner(nombre); puesto = si ? this : null; return si; } }
     public void Salir() { if (app == null && sal == null) return; lock (uno) { Quitar(); puesto = null; } }

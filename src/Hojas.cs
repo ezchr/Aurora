@@ -20,7 +20,7 @@ public sealed class Momento { public Dibujo D; public Luz Luz; public ID3D11Rend
 public abstract class Hoja
 {
     public abstract string Titulo { get; } public abstract int An { get; } public abstract int Al { get; }
-    public Vector2 Vivo = new(-1, -1); /* la mueve la ventana */ protected Vector2 Raton; /* la de este cuadro, quieta mientras se dibuja */ public volatile bool Abajo; public readonly ConcurrentQueue<Vector2> Clics = new(); public readonly ConcurrentQueue<char> Teclas = new(); public int Rueda; public volatile string Pide; // Pide: algo que solo puede hacer el hilo de ventanas (elegir archivo...)
+    public Vector2 Vivo = new(-1, -1); /* la mueve la ventana */ protected Vector2 Raton; /* la de este cuadro, quieta mientras se dibuja */ public volatile bool Abajo; public readonly ConcurrentQueue<Vector2> Clics = new(); public readonly ConcurrentQueue<char> Teclas = new(); public int Rueda; public virtual bool Vitrina => false; /* esta llena de muestras que se mueven solas */ public virtual int Apartado => 0; public bool Tocada => Abajo || Rueda != 0 || !Clics.IsEmpty || !Teclas.IsEmpty; public volatile string Pide; // Pide: algo que solo puede hacer el hilo de ventanas (elegir archivo...)
     protected Dibujo d; protected bool Clic; protected Color tono; protected static readonly Color Fondo = Color.FromArgb(22, 21, 28); /* en los menus cambian con el traje del reproductor */ protected Color B = Color.White, Osc = Color.FromArgb(22, 17, 28), Placa = Color.FromArgb(44, 41, 54); protected Traje traje; string trajeDe = ""; double relojT; int agarrado = -1, id; protected float dy;
     protected void Antes(Momento m) { d = m.D; Clic = Clics.TryDequeue(out var q); Raton = Clic ? q : Vivo; id = 0; tono = Escritorio.Mezcla(Paleta.Rgb(m.Pal[1]), B, 0.10f); if (!Abajo && !Clic) agarrado = -1; if (Menu) Vestirse(m); m.Luz.Ctx.ClearRenderTargetView(m.Rtv, Vacio); } Vortice.Mathematics.Color4 Vacio => Menu ? new(0, 0, 0, 0) : new(Fondo.R / 255f, Fondo.G / 255f, Fondo.B / 255f, 1);
 
@@ -60,11 +60,11 @@ public abstract class Hoja
 public sealed partial class Panel : Hoja
 {
     const int Lat = 168, Sube = 44, Ac = 620, Fc = 800; /* a la izquierda van los apartados; lo demas se dibuja corrido */ public override string Titulo => "Aureola"; public override int An => Lat + Ac; public override int Al => Fc - Sube; readonly Ajustes aj; readonly Biblioteca bib; public Voces Voces; readonly System.Collections.Generic.Dictionary<string, ID2D1Bitmap1> retratos = new(); float sube = -1, subeV; public Func<string> Estado = () => ""; public Func<string> Video = () => "", Sigue = () => ""; int pes; double guardar = -1; bool arranca = Arranca(); string antes; Sonidos sonAntes;
-    static readonly string[] Pes = { "Luz", "Fondo", "Reproductor", "Letra", "Sonido", "Sistema", "Escenas", "", "", "Guía", "", "Karaoke", "Clips", "Luces reales" }; static readonly int[] Fila_ = { 0, 1, 6, 11, 12, 2, 3, 4, 13, 5, 9 }; /* 7, 8 y 10 se abren desde otras */ // en que orden se ven
+    static readonly string[] Pes = { "Luz", "Fondo", "Reproductor", "Letra", "Sonido", "Sistema", "Escenas", "", "", "Guía", "", "Karaoke", "Clips", "Luces reales", "Estilos", "Teléfono" }; static readonly int[] Fila_ = { 14, 0, 1, 6, 2, 3, 4, 11, 12, 13, 15, 5, 9 }; /* 7, 8 y 10 se abren desde otras */ // en que orden se ven
     public static readonly Vector3[][] Fijas = { null, Paleta.Propia, Paleta.Hex("#2ec4ff", "#5b6cff", "#9a6bff", "#38e0c8", "#4f9dff"), Paleta.Hex("#ff4d2e", "#ff8a3d", "#ffc857", "#ff5e7a", "#ff3d6e"), Paleta.Hex("#7dff9b", "#2fd6a3", "#c8ff6b", "#3fc1ff", "#5affd8"), Paleta.Hex("#f2f4ff", "#c9d2ea", "#e9e2d8", "#b8c4dc", "#ffffff"), Paleta.Hex("#ff5fd2", "#b36bff", "#ff8ad8", "#7a5cff", "#ff4fa0") };
     sealed class Mini { public ID3D11Texture2D T; public ID3D11RenderTargetView R; public ID2D1Bitmap1 Dibuja, Lee; public ID3D11Texture2D C; } Mini[] mr, ml, mk, mv; Escritorio em; Letrero lm; int turno; double reloj; Cancion muestra; readonly Letra frase = Letra.Leer("[00:00.40]" + Di("tu letra suena así") + "\n[00:03.60]");
     public Panel(Ajustes a, Biblioteca b) { aj = a; bib = b; }
-    public void Ver(int p) => pes = p;
+    public Oreja Ore; public void Ver(int p) => pes = p; public override bool Vitrina => pes is 0 or 2 or 3 or 6 or 14; public override int Apartado => pes;
 
     Mini Nueva(Momento m, int w, int h)
     {
@@ -73,7 +73,7 @@ public sealed partial class Panel : Hoja
     }
     public override void Pintar(Momento m)
     {
-        Antes(m); var crudo = Raton; Raton.X -= Lat; Raton.Y += Sube; if (idAbre && pes != 3) idAbre = false; float e = m.Esc; reloj += m.Dt; turno++; string q0 = Todo(); if (pes != 13) while (Teclas.TryDequeue(out _)) { }
+        Antes(m); var crudo = Raton; Raton.X -= Lat; Raton.Y += Sube; if (idAbre && pes != 3) idAbre = false; float e = m.Esc; reloj += m.Dt; turno++; string q0 = Todo(); if (pes is not (13 or 14)) while (Teclas.TryDequeue(out _)) { }
         if (pes == 0)
         {   // Las 28 luces, vivas.
             var a = new AjusteLuz { Grosor = 0.75f, Brillo = 0.75f, Chispas = 1 }; float pr = m.Luz.Presencia; m.Luz.Presencia = 1; for (int i = 0; i < Luz.Estilos.Length; i++) { if (!m.Luz.Preparar(i)) continue; var (x, y) = Celda(i, 6, 90, 52, 74); a.Estilo = i; int w = (int)(90 * e), h = (int)(52 * e); m.Luz.Pintar(m.Rtv, w, h, 0, 0, w, h, 0.085f * e, a, m.O, (int)((x + Lat) * e), (int)((y - Sube) * e), true); } m.Luz.Presencia = pr; m.Luz.Ctx.OMSetBlendState(null);
@@ -85,10 +85,10 @@ public sealed partial class Panel : Hoja
             mv ??= Enumerable.Range(0, LetraViva.Escenas.Length).Select(_ => Nueva(m, (int)(135 * e), (int)(76 * e))).ToArray(); var lv = m.Viva(); void Una(int i) { lv.Muestra(mv[i].R, (int)(135 * e), (int)(76 * e), i, 0.3 + (reloj + i * 0.77) % (LetraViva.MuestraDura - 0.5), m.Pal, m.O, m.C); m.Luz.Ctx.CopyResource(mv[i].C, mv[i].T); } for (int q = 0; q < 4; q++) Una((turno * 4 + q) % mv.Length); for (int i = 0; i < mv.Length; i++) { var (x, y) = Celda(i, 4, 135, 76, 97, 92); if (Dentro(x, y, 135, 94)) Una(i); }
         }
 
-        else if (pes == 11) AntesKaraoke(m); else if (pes == 12) AntesClips(m);
+        else if (pes == 11) AntesKaraoke(m); else if (pes == 12) AntesClips(m); else if (pes == 14) AntesEstilos(m);
 
-        d.Empezar(m.Destino, e, false); var corrido = Raton; Raton = crudo; d.Caja(0, 0, Lat - 10, Al, 0, B, 0.03f); for (int f = 0; f < Fila_.Length; f++) { int i = Fila_[f]; bool on = pes == i || (pes is 7 or 8) && i == 6 || pes == 10 && i == 5, en = Dentro(12, 18 + f * 40, Lat - 34, 36); if (on || en) d.Caja(12, 18 + f * 40, Lat - 34, 36, 10, on ? tono : B, on ? 1 : 0.06f); d.Texto(Di(Pes[i]), 26, 18 + f * 40, Lat - 56, 36, 14.5f, on ? 650 : 500, 0, on ? Osc : B, on ? 1 : 0.85f); if (en && Clic) { pes = i; Clic = false; } } d.Correr(Lat, -Sube); Raton = corrido;
-        switch (pes) { case 0: PLuz(); break; case 1: PFondo(m); break; case 2: PRepro(); break; case 3: PLetra(m); break; case 4: PSonido(); break; case 6: PEscenas(); break; case 7: PQuien(m); break; case 8: PComo(); break; case 9: PGuia(); break; case 10: PApps(); break; case 11: PKaraoke(); break; case 12: PClips(m); break; case 13: PLuces(m); break; default: PSistema(); break; }
+        d.Empezar(m.Destino, e, false); var corrido = Raton; Raton = crudo; d.Caja(0, 0, Lat - 10, Al, 0, B, 0.03f); for (int f = 0; f < Fila_.Length; f++) { int i = Fila_[f]; bool on = pes == i || (pes is 7 or 8) && i == 6 || pes == 10 && i == 5, en = Dentro(12, 18 + f * 40, Lat - 34, 36); if (on || en) d.Caja(12, 18 + f * 40, Lat - 34, 36, 10, on ? tono : B, on ? 1 : 0.06f); d.Texto(Di(Pes[i]), 26, 18 + f * 40, Lat - 56, 36, 14.5f, on ? 650 : 500, 0, on ? Osc : B, on ? 1 : 0.85f); if (en && Clic) { pes = i; Clic = false; } } AvisoVersion(); d.Correr(Lat, -Sube); Raton = corrido;
+        switch (pes) { case 0: PLuz(); break; case 1: PFondo(m); break; case 2: PRepro(); break; case 3: PLetra(m); break; case 4: PSonido(); break; case 6: PEscenas(); break; case 7: PQuien(m); break; case 8: PComo(); break; case 9: PGuia(); break; case 10: PApps(); break; case 11: PKaraoke(); break; case 12: PClips(m); break; case 13: PLuces(m); break; case 14: PEstilos(m); break; case 15: PTelefono(); break; default: PSistema(); break; }
         Despues(); if (Todo() != q0) guardar = 0.5; if (guardar > 0 && (guardar -= m.Dt) <= 0) aj.Guardar();
     }
     string Todo() => System.Text.Json.JsonSerializer.Serialize(aj);
@@ -161,7 +161,8 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - Según la mezcla, puede quedar algún resto de voz o de coros.
 # Clips
 - En Clips eliges el trozo: pulsa la primera línea de la letra y la última. Escoge forma y escena, y «Guardar video».
-- Con tus archivos, el video lleva su sonido. Con una plataforma sale mudo: al subirlo, ponle la canción oficial desde TikTok o Instagram, empezando en el segundo que dice la página.
+- El video lleva la canción dentro, listo para subir. Con una plataforma, ese trozo suena una vez mientras se graba; no toques la canción hasta que termine. Luego vuelve a donde ibas.
+- Si apagas «Con la canción» sale mudo, para ponerle el sonido desde TikTok o Instagram.
 # Lo que sigue
 - En el reproductor, «Canciones» y luego «Sigue» enseña la cola. Arrastra las tres rayas para cambiar el orden, quita con la × y pulsa una para saltar a ella.
 - Con la cola de Spotify, al cambiar el orden es Aureola quien lleva la lista desde ahí.
@@ -172,6 +173,18 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - Para que suenen en Spotify sin entrar en él, elige Spotify en el menú del reproductor e inicia sesión en su ventana una vez. Aureola pone cada canción cuando acaba la anterior.
 - Para copiar una lista de Spotify igual, pulsa «Copiar» en la sección Spotify, o el + junto a «Listas» y pega su enlace. «Poner al día» la vuelve a copiar tal como esté allí, y quita los cambios que le hiciste.
 - Si una canción no está en Spotify, se salta. Con cuenta gratis, los anuncios suenan como siempre.
+# Todo con un clic
+- El botón de los mandos, en el reproductor, abre lo de cada momento: karaoke, efectos, traducción y clip.
+- En Estilos, un clic cambia la luz, el reproductor, el reloj, la letra y los colores a la vez. «Volver al de antes» lo deshace.
+- «Copiar el código del mío» lo copia para mandárselo a alguien; quien lo reciba usa «Pegar un código». Lleva solo el aspecto, nada tuyo.
+# Desde el teléfono
+- En Teléfono, enciende el control. En Android, abre la app de Aureola, entra en «Tu PC» y toca esta PC: aquí sale un número para aceptarla. Desde entonces se conectan solas, y aquí también ves y pausas lo que suena en el teléfono.
+- Sin la app, o en iPhone, apunta la cámara al código: se abre una página con los mismos mandos.
+- El teléfono y la PC tienen que estar en el mismo Wi-Fi. Si Windows pregunta, permite Aureola en redes privadas.
+# Letra de oído
+- En Letra, «Sacar de oído la que no encuentre» escribe la letra de las canciones que no la tienen publicada. Baja 190 MB la primera vez.
+- Con tus archivos tarda más o menos la mitad de lo que dura la canción, o más si la PC está ocupada. Con una plataforma tiene que oírla casi entera, y la letra sale desde la segunda vez.
+- Puede equivocarse en palabras. Todo pasa en esta PC: el sonido no se guarda ni se envía.
 # Tu resumen
 - En la biblioteca, «Tu resumen» cuenta lo que más escuchaste en la semana, el mes o el año, y guarda una imagen para compartir. Esos datos no salen de tu PC.
 # Qué hay en cada apartado
@@ -217,7 +230,8 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - Depending on the mix, some traces of the voice or backing vocals may remain.
 # Clips
 - In Clips, pick the part you want: click the first line of the lyrics and the last one. Choose a shape and a scene, then “Save video”.
-- With your own files, the video keeps their sound. With a streaming service it has no sound: when you post it, add the official song from TikTok or Instagram, starting at the second shown on the page.
+- The video has the song inside, ready to post. With a streaming service, that part plays once while it is recorded; don't touch the song until it ends. Then it goes back to where you were.
+- Turn off “With the song” to save it silent and add the sound from TikTok or Instagram.
 # What's next
 - On the player, “Songs” and then “Queue” shows what's coming. Drag the three lines to reorder, remove with ×, or click a song to jump to it.
 - With Spotify's queue, once you change the order Aureola runs the list from there.
@@ -228,6 +242,18 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
 - To hear them on Spotify without opening it, choose Spotify in the player's menu and sign in once in its window. Aureola starts each song when the previous one ends.
 - To copy a Spotify playlist exactly, press “Copy” in the Spotify section, or press the + next to “Playlists” and paste its link. “Update” copies it again as it is on Spotify now, dropping any changes you made.
 - Songs that are not on Spotify are skipped. With a free account, ads play as usual.
+# One click for everything
+- The sliders button on the player opens what you need right now: karaoke, effects, translation and clips.
+- In Looks, one click changes the light, player, clock, lyrics and colors together. “Back to the last one” undoes it.
+- “Copy my look's code” copies it so you can send it to someone; they use “Paste a code”. It only holds the look, nothing about you.
+# From your phone
+- In Phone, turn the control on. On Android, open the Aureola app, go to “Your PC” and tap this PC: a number appears here so you can accept it. From then on they connect by themselves, and you can also see and pause what the phone is playing.
+- Without the app, or on iPhone, point the camera at the code: a page opens with the same controls.
+- Your phone and PC must be on the same Wi-Fi. If Windows asks, allow Aureola on private networks.
+# Lyrics by ear
+- In Lyrics, “Write the ones it can't find by ear” writes the lyrics of songs that have none published. It downloads 190 MB the first time.
+- With your own files it takes about half the length of the song, or longer if your PC is busy. With a streaming service it has to hear almost the whole song, and the lyrics show up from the second time.
+- It can get words wrong. Everything happens on this PC: the sound is never saved or sent.
 # Your recap
 - In the library, “Your recap” shows what you played most this week, month or year, and saves an image to share. That data stays on your PC.
 # What each section does
@@ -289,8 +315,8 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
     void PLetra(Momento m)
     {
         for (int i = 0; i < Letrero.Looks.Length; i++) { var (x, y) = Celda(i, 5, 110, 39, 57); bool en = Dentro(x, y, 110, 54); d.Caja(x, y, 110, 39, 8, B, 0.05f); if (ml != null) d.Dc.DrawBitmap(ml[i].Lee, new Vortice.RawRectF(x, y, x + 110, y + 39), 1, BitmapInterpolationMode.Linear, null); Marcar(x, y, 110, 39, aj.LetraEstilo == i && aj.Letra, en, Letrero.Looks[i].Nombre, 8); if (en && Clic) { aj.LetraEstilo = i; aj.Letra = true; } }
-        float y0 = 530; aj.Letra = Fila(Di("Letra sincronizada"), Di("Pide la letra a lrclib.net con el artista y el título"), 22, y0, 576, aj.Letra); aj.LetraEncima = Fila(Di("Letra por encima de las ventanas"), Di("Para verla mientras haces otra cosa"), 22, y0 + 48, 576, aj.LetraEncima); aj.LetraNavegador = Fila(Di("También para videos del navegador"), Di("Envía el título del video que ves a lrclib.net y al buscador de Apple"), 22, y0 + 96, 576, aj.LetraNavegador);
-        d.Texto(Di("¿La letra llega antes o después? Ajústala para esta canción:"), 22, y0 + 152, 380, 28, 13, 450, 0, B, 0.8f); if (Pastilla(En ? "−0.2 s" : "−0,2 s", 400, y0 + 152, 62, false)) Pide = "letra-"; if (Pastilla(En ? "+0.2 s" : "+0,2 s", 468, y0 + 152, 62, false)) Pide = "letra+"; d.Texto($"{aj.Desfase:+0.0;-0.0;0} s", 536, y0 + 152, 62, 28, 13, 600, 2, B, 0.8f); aj.LetraTam = Desliza(Di("Tamaño"), 22, y0 + 186, 576, aj.LetraTam); Traduccion(22, y0 + 222, m); ListaDeIdiomas(292, y0 + 226);
+        float y0 = 520; aj.Letra = Fila(Di("Letra sincronizada"), Di("Pide la letra a lrclib.net con el artista y el título"), 22, y0, 576, aj.Letra); aj.LetraEncima = Fila(Di("Letra por encima de las ventanas"), null, 22, y0 + 47, 576, aj.LetraEncima); aj.LetraNavegador = Fila(Di("También para videos del navegador"), Di("Envía el título del video que ves a lrclib.net y al buscador de Apple"), 22, y0 + 82, 576, aj.LetraNavegador); aj.Escuchar = Fila(Di("Sacar de oído la que no encuentre"), aj.Escuchar && Ore?.Estado is { Length: > 0 } oe ? oe : Di("La escucha en esta PC y la escribe. La primera vez baja 190 MB, y puede equivocarse en palabras"), 22, y0 + 130, 576, aj.Escuchar);
+        d.Texto(Di("¿La letra llega antes o después? Ajústala para esta canción:"), 22, y0 + 182, 380, 28, 13, 450, 0, B, 0.8f); if (Pastilla(En ? "−0.2 s" : "−0,2 s", 400, y0 + 182, 62, false)) Pide = "letra-"; if (Pastilla(En ? "+0.2 s" : "+0,2 s", 468, y0 + 182, 62, false)) Pide = "letra+"; d.Texto($"{aj.Desfase:+0.0;-0.0;0} s", 536, y0 + 182, 62, 28, 13, 600, 2, B, 0.8f); aj.LetraTam = Desliza(Di("Tamaño"), 22, y0 + 215, 576, aj.LetraTam); Traduccion(22, y0 + 246, m); ListaDeIdiomas(292, y0 + 250);
     }
     void PSonido()
     {
@@ -303,10 +329,11 @@ Names, photos, previews and lyrics belong to their owners. Aureola is not affili
     int asa = -1; static bool Igual(Sonidos a, Sonidos b) => a.Eq.AsSpan().SequenceEqual(b.Eq) && a.Graves == b.Graves && a.Sala == b.Sala && a.Tono == b.Tono && a.Ancho == b.Ancho && a.Gira == b.Gira && a.SinVoz == b.SinVoz && a.Pared == b.Pared && a.Radio == b.Radio && a.Lofi == b.Lofi && a.Eco == b.Eco && a.Nocturno == b.Nocturno && (a.Sala == 0 || a.Tamano == b.Tamano);
     void PSistema()
     {
-        aj.TodasPantallas = Fila(Di("Luz en todas las pantallas"), null, 22, 66, 576, aj.TodasPantallas); aj.OcultaAlGrabar = Fila(Di("No salir en capturas ni grabaciones"), Di("Tú lo ves; en OBS, Medal o al compartir pantalla no aparece"), 22, 106, 576, aj.OcultaAlGrabar); aj.IconoPortada = Fila(Di("Portada en el icono junto al reloj"), null, 22, 158, 576, aj.IconoPortada); bool q = Fila(Di("Iniciar con Windows"), null, 22, 198, 576, arranca); if (q != arranca) { arranca = q; Arrancar(q); }
+        aj.TodasPantallas = Fila(Di("Luz en todas las pantallas"), null, 22, 66, 576, aj.TodasPantallas); aj.OcultaAlGrabar = Fila(Di("No salir en capturas ni grabaciones"), Di("Tú lo ves; en OBS, Medal o al compartir pantalla no aparece"), 22, 106, 576, aj.OcultaAlGrabar); aj.IconoPortada = Fila(Di("Portada en el icono junto al reloj"), null, 22, 158, 576, aj.IconoPortada); bool deP = Novedades.Mia.Contains("prueba"), q = Fila(deP ? Di("Iniciar con Windows (se cambia en la versión normal)") : Di("Iniciar con Windows"), null, 22, 198, 576, arranca); if (q != arranca && !deP) { arranca = q; Arrancar(q); }
         Cabeza(Di("Atajos"), 22, 256); string[,] a = { { "Ctrl + Alt + A", Di("Abrir este panel") }, { "Ctrl + Alt + B", Di("Abrir la biblioteca") }, { "Ctrl + Alt + L", Di("Encender o apagar la luz") }, { "Ctrl + Alt + K", Di("Encender o apagar la letra") }, { "Ctrl + Alt + F", Di("Traer el fondo al frente, y quitarlo") } }; for (int i = 0; i < 5; i++) { d.Caja(22, 292 + i * 36, 130, 28, 7, B, 0.08f); d.Texto(a[i, 0], 22, 292 + i * 36, 130, 28, 12.5f, 600, 1, B, 0.9f); d.Texto(a[i, 1], 168, 292 + i * 36, 400, 28, 14, 450, 0, B, 0.8f); }
         if (Pastilla(Di("Abrir la biblioteca"), 22, 492, 170, true, 32)) Pide = "biblioteca"; if (Pastilla(Di("Abrir la carpeta de datos"), 204, 492, 200, false, 32)) Abrir(Ajustes.Carpeta); if (Pastilla(Di("Qué cuenta como música"), 416, 492, 182, false, 32)) { pes = 10; Clic = false; }
         d.Texto(Di("Idioma"), 22, 548, 140, 30, 14, 500, 0, B, 0.85f); (string, string)[] le = { ("", Di("El de Windows")), ("es", "Español"), ("en", "English") }; for (int i = 0; i < 3; i++) if (Pastilla(le[i].Item2, 168 + i * 132, 548, 126, aj.Lengua == le[i].Item1, 30)) { aj.Lengua = le[i].Item1; Idioma.Poner(aj.Lengua); escritos.Clear(); ingles = En; }
+        aj.AvisaVersion = Fila(Di("Avisar cuando haya una versión nueva"), Di("Pregunta a GitHub una vez al día. No manda nada tuyo"), 22, 598, 576, aj.AvisaVersion); d.Texto(Dif($"Tienes la {Novedades.Mia}"), 22, 656, 180, 30, 14, 600, 0, B, 0.92f); if (Pastilla(Di("Buscar una nueva"), 206, 657, 160, false, 28) && Nov != null) _ = Nov.Mirar(true); if (Nov?.Estado is { Length: > 0 } ne && !Nov.Trabaja) d.Texto(ne, 378, 657, 220, 28, 12.5f, 500, 0, tono);
     }
     /// Que apps pueden salir en el reproductor y en lo escuchado.
     void PApps()

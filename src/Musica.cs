@@ -35,11 +35,21 @@ public sealed class Musica : IDisposable
         GlobalSystemMediaTransportControlsSessionManager m = null;
         while (!fin.IsCancellationRequested)
         {
-            try { m ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); await Mirar(m); }
+            try { if (m == null) { m = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync(); m.SessionsChanged += (_, _) => Despertar(); m.CurrentSessionChanged += (_, _) => Despertar(); } await Mirar(m); Atender(); }
             catch (Exception e) { Diario.Apuntar("musica", e); m = null; }
-            try { await ya.WaitAsync(400, fin.Token); } catch { }
+            // Windows avisa de los cambios: el vistazo de cada poco es por si alguna app no lo hace.
+            try { await Task.Delay(90, fin.Token); await ya.WaitAsync(Atendida != null || Web?.Ahora?.Toca == true ? 900 : 310, fin.Token); } catch { }
         }
     }
+
+    /// Se queda escuchando los avisos de la app que tiene la musica.
+    GlobalSystemMediaTransportControlsSession Atendida; string atendidaId = "";
+    void Atender()
+    {
+        var s = ses; string id = s?.SourceAppUserModelId ?? ""; if (id == atendidaId) return; if (Atendida is { } v) try { v.PlaybackInfoChanged -= Aviso1; v.MediaPropertiesChanged -= Aviso2; v.TimelinePropertiesChanged -= Aviso3; } catch (Exception) { } /* esa app ya se cerro */
+        Atendida = s; atendidaId = id; if (s != null) { s.PlaybackInfoChanged += Aviso1; s.MediaPropertiesChanged += Aviso2; s.TimelinePropertiesChanged += Aviso3; }
+    }
+    void Aviso1(GlobalSystemMediaTransportControlsSession s, PlaybackInfoChangedEventArgs a) => Despertar(); void Aviso2(GlobalSystemMediaTransportControlsSession s, MediaPropertiesChangedEventArgs a) => Despertar(); void Aviso3(GlobalSystemMediaTransportControlsSession s, TimelinePropertiesChangedEventArgs a) => Despertar();
 
     async Task Mirar(GlobalSystemMediaTransportControlsSessionManager m)
     {
@@ -75,11 +85,14 @@ public sealed class Musica : IDisposable
         if (c.Portada == null && w.Foto != "") { if (fotoDe == w.Foto && fotoB != null) { c.Portada = fotoB; c.Paleta = Aureola.Paleta.De(fotoB); c.Serie = ++serie; if (c.Artista != "") c.Foto = Miniaturas.Guardar(fotoB, c.Clave); } else if (fotoPide != w.Foto) { string f = fotoPide = w.Foto; _ = Task.Run(async () => { var b = await Biblioteca.Portada(f, 512); if (b == null) { await Task.Delay(3000); if (fotoPide == f) fotoPide = ""; return; } fotoB = b; fotoDe = f; Despertar(); }); } }
         Poner(c, ant);
     }
+    /// La cancion que ya se busco y no tiene letra publicada.
+    public volatile string SinLetra = ""; public (string Clave, Letra L)? Fija; /* la de la demostracion */ public Func<string> PropioArchivo; public void PonerDeOido(string clave) { var c = Actual; if (c?.Clave != clave || buscada != clave) return; Letra = Letra.DeFicha(c.Artista, c.Titulo); SinLetra = ""; }
     void Poner(Cancion c, Cancion ant)
     {
         Actual = c; if (ant?.Clave != c.Clave) Cambio?.Invoke();
+        if (Fija is { } fj && fj.Clave == c.Clave) { buscada = c.Clave; Letra = fj.L; return; }
         if (!aj.Letra && aj.Fondo != 4 || c.SinExtras) { Letra = null; buscada = null; }
-        else if (buscada != c.Clave) { buscada = c.Clave; Letra = null; if (c.Artista != "" && (!c.ArtistaDeducido || aj.LetraNavegador)) { var k = c; _ = Task.Run(async () => { var l = await Letra.Buscar(k.Artista, k.Titulo, k.Duracion); if (buscada == k.Clave) Letra = l; }); } }
+        else if (buscada != c.Clave) { buscada = c.Clave; Letra = null; if (c.Artista != "" && (!c.ArtistaDeducido || aj.LetraNavegador)) { var k = c; _ = Task.Run(async () => { var l = await Letra.Buscar(k.Artista, k.Titulo, k.Duracion); if (buscada == k.Clave) { Letra = l; SinLetra = l == null ? k.Clave : ""; } }); } }
     }
 
     static string Nombre(string id) { id = id.Split('!')[^1]; id = Regex.Replace(id, @"\.exe$|_.*$", "", RegexOptions.IgnoreCase); return id.Length > 0 ? char.ToUpper(id[0]) + id[1..] : id; }
@@ -108,7 +121,8 @@ public sealed class Musica : IDisposable
 public sealed class Letra
 {
     public readonly List<(double T, string S)> Lineas = new(); /// La traduccion de cada linea, si se pidio; "" = esa no hace falta.
-    public volatile string[] Trad;
+    public volatile string[] Trad; public bool DeOido; /* la escribio Oreja */
+    public static string Ficha(string artista, string titulo) => Path.Combine(Ajustes.Carpeta, "letras", Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(artista + "\n" + titulo)))[..16]); public static Letra DeFicha(string artista, string titulo) { try { string f = Ficha(artista, titulo) + ".oida"; if (!File.Exists(f)) return null; var l = Leer(File.ReadAllText(f)); if (l != null) l.DeOido = true; return l; } catch (IOException) { return null; } }
     static readonly HttpClient web = Web(); static HttpClient Web() { var h = new HttpClient { Timeout = TimeSpan.FromSeconds(9) }; h.DefaultRequestHeaders.UserAgent.ParseAdd("Aureola/0.1"); return h; }
 
     public static Letra Leer(string lrc)
@@ -128,7 +142,7 @@ public sealed class Letra
         string dir = Path.Combine(Ajustes.Carpeta, "letras"), f = Path.Combine(dir, Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(artista + "\n" + titulo)))[..16] + ".lrc");
         try
         {
-            if (File.Exists(f)) { string ya = await File.ReadAllTextAsync(f); if (ya.Length > 12 || ya != "" && DateTime.UtcNow - File.GetLastWriteTimeUtc(f) < TimeSpan.FromDays(2)) return Leer(ya); } /* si no habia, se vuelve a mirar a los dos dias */ string q = $"artist_name={Uri.EscapeDataString(artista)}&track_name={Uri.EscapeDataString(titulo)}", lrc = null;
+            if (File.Exists(f)) { string ya = await File.ReadAllTextAsync(f); if (ya.Length > 12 || ya != "" && DateTime.UtcNow - File.GetLastWriteTimeUtc(f) < TimeSpan.FromDays(2)) return Leer(ya) ?? DeFicha(artista, titulo); } /* si no habia, se vuelve a mirar a los dos dias */ string q = $"artist_name={Uri.EscapeDataString(artista)}&track_name={Uri.EscapeDataString(titulo)}", lrc = null;
             if (dur > 0) { using var r = await web.GetAsync($"https://lrclib.net/api/get?{q}&duration={(int)Math.Round(dur)}"); if (r.IsSuccessStatusCode) lrc = Campo(JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement); else if (r.StatusCode != HttpStatusCode.NotFound) return null; }
             if (lrc == null)
             {
@@ -143,7 +157,7 @@ public sealed class Letra
                     lrc = doc.EnumerateArray().Where(e => Campo(e) != null && Clip.Llano(Voces.Limpio(Te(e, "trackName"))) == lt && Clip.Llano(Te(e, "artistName")) is var a && ln.Any(x => a.Contains(x) || x.Contains(a) && a != "") && (dur <= 0 || Math.Abs(Du(e) - dur) < 4)).OrderBy(e => dur > 0 ? Math.Abs(Du(e) - dur) : 0).Select(Campo).FirstOrDefault(); if (lrc != null) break;
                 }
             }
-            Directory.CreateDirectory(dir); await File.WriteAllTextAsync(f, lrc ?? "[no hay]"); return lrc == null ? null : Leer(lrc);
+            Directory.CreateDirectory(dir); await File.WriteAllTextAsync(f, lrc ?? "[no hay]"); return lrc == null ? DeFicha(artista, titulo) : Leer(lrc);
         }
         catch (Exception e) { Diario.Apuntar("letra", e); return null; }
     }

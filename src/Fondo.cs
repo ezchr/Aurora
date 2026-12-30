@@ -56,7 +56,8 @@ public static class Clip
     static readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(9) }; static readonly object k = new(); static Todo t; static string Ruta => Path.Combine(Ajustes.Carpeta, "videos.json"); static readonly SemaphoreSlim turno = new(1);
     static Todo T { get { lock (k) { if (t != null) return t; try { t = JsonSerializer.Deserialize<Todo>(File.ReadAllText(Ruta)); } catch (IOException) { } catch (JsonException) { } return t ??= new(); } } }
     static void Guardar() { lock (k) try { Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta, JsonSerializer.Serialize(t)); } catch (IOException) { } }
-    public static string Llano(string s) => new(s.Normalize(NormalizationForm.FormD).Where(c => char.IsLetterOrDigit(c) && c < 128 || c > 591 && char.IsLetter(c)).Select(char.ToLowerInvariant).ToArray());
+    static readonly ConcurrentDictionary<string, string> llanos = new(); /// Solo letras y numeros, sin acentos. Se guarda: se pregunta por los mismos nombres sin parar.
+    public static string Llano(string s) { if (s == null) return ""; if (llanos.TryGetValue(s, out var l)) return l; if (llanos.Count > 6000) llanos.Clear(); return llanos[s] = Llano_(s); } static string Llano_(string s) => new(s.Normalize(NormalizationForm.FormD).Where(c => char.IsLetterOrDigit(c) && c < 128 || c > 591 && char.IsLetter(c)).Select(char.ToLowerInvariant).ToArray());
     static string[] Partes(string a) => Regex.Split(a, @"\s*(?:,|&|;|\bfeat\.?|\bft\.?|\sx\s)\s*", RegexOptions.IgnoreCase).Select(x => x.Trim()).Where(x => Llano(x) != "").Distinct().ToArray();
     static string Base(string s) { string b = Llano(Regex.Replace(s, @"[\(\[].*?[\)\]]|\s-\s.*$|\b(feat|ft)\b.*$", "", RegexOptions.IgnoreCase)); return b == "" ? Llano(s) : b; }
     static bool Vivo(string s) => Regex.IsMatch(s, @"\b(live|en vivo|en directo|lyric|letra|visuali[sz]er|behind|detr[aá]s)\b", RegexOptions.IgnoreCase);
@@ -105,14 +106,15 @@ public static class Clip
 public sealed class Fondo : IDisposable
 {
     sealed class Capa { public Video V; public ID3D11ShaderResourceView Foto; public int Modo; public string Clave; public void Soltar() { V?.Dispose(); Foto?.Dispose(); } }
-    readonly ID3D11Device dev; readonly ID3D11DeviceContext ctx; readonly ID3D11VertexShader vs; readonly ID3D11PixelShader ps; readonly ID3D11Buffer cb; readonly ID3D11SamplerState smp; Capa a, b, espera; float mezcla = 1, presencia; double t, esperando; string pedida; ID3D11BlendState suma; volatile string clip; readonly float[] c = new float[16];
+    readonly ID3D11Device dev; readonly ID3D11DeviceContext ctx; readonly ID3D11VertexShader vs; readonly ID3D11PixelShader[] ps = new ID3D11PixelShader[9]; readonly string fuente; readonly ID3D11Buffer cb; readonly ID3D11SamplerState smp; Capa a, b, espera; float mezcla = 1, presencia; double t, esperando; string pedida; ID3D11BlendState suma; volatile string clip; readonly float[] c = new float[16];
     public string Que => a == null ? "nada" : a.Modo == 1 ? "video" : "portada"; public string Fallo;
     public Fondo(Luz l)
     {
-        dev = l.Dev; ctx = l.Ctx; using var r = new StreamReader(typeof(Fondo).Assembly.GetManifestResourceStream("fondo.hlsl")); string f = r.ReadToEnd(); vs = dev.CreateVertexShader(Luz.Compilar(f, "VS", "vs_5_0")); ps = dev.CreatePixelShader(Luz.Compilar(f, "PS", "ps_5_0"));
+        dev = l.Dev; ctx = l.Ctx; using var r = new StreamReader(typeof(Fondo).Assembly.GetManifestResourceStream("fondo.hlsl")); string f = fuente = r.ReadToEnd(); vs = dev.CreateVertexShader(Luz.Compilar(f, "VS", "vs_5_0"));
         cb = dev.CreateBuffer(new BufferDescription(64, BindFlags.ConstantBuffer, ResourceUsage.Default)); smp = dev.CreateSamplerState(new SamplerDescription(Filter.MinMagMipLinear, TextureAddressMode.Mirror, TextureAddressMode.Mirror, TextureAddressMode.Clamp)); using var mt = ctx.QueryInterfaceOrNull<ID3D11Multithread>(); mt?.SetMultithreadProtected(true); // el decodificador usa la misma grafica desde otro hilo
     }
 
+    byte[] Compila(int i) => Luz.Compilar($"#define MA {i / 3}\n#define MB {i % 3}\n" + fuente, "PS", "ps_5_0"); public void PrepararModos() { for (int i = 1; i < 9; i++) Compila(i); }
     ID3D11ShaderResourceView Subir(System.Drawing.Bitmap m) { lock (m) return Subir_(m); }
     ID3D11ShaderResourceView Subir_(System.Drawing.Bitmap m)
     {
@@ -146,9 +148,10 @@ public sealed class Fondo : IDisposable
 
     public unsafe void Pintar(ID3D11RenderTargetView destino, int W, int H, float oscuro, Oido o, bool encima = false)
     {
+        int par = (a?.Modo ?? 0) * 3 + (b?.Modo ?? 0); ps[par] ??= dev.CreatePixelShader(Compila(par));
         c[0] = W; c[1] = H; c[2] = (float)(t % 7200); c[3] = presencia; c[4] = oscuro; c[5] = o.Bombo; c[6] = o.Nivel; c[7] = mezcla; c[8] = a?.Modo ?? 0; c[9] = b?.Modo ?? 0; c[10] = a?.V?.Aspecto ?? 1; c[11] = b?.V?.Aspecto ?? 1; fixed (float* p = c) ctx.UpdateSubresource(cb, 0, null, (nint)p, 0, 0);
-        ctx.OMSetRenderTargets(destino); ctx.OMSetBlendState(encima ? (suma ??= dev.CreateBlendState(BlendDescription.AlphaBlend)) : null); ctx.RSSetViewport(0, 0, W, H); ctx.IASetInputLayout(null); ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList); ctx.VSSetShader(vs); ctx.PSSetShader(ps); ctx.PSSetConstantBuffer(0, cb); ctx.PSSetSampler(0, smp);
+        ctx.OMSetRenderTargets(destino); ctx.OMSetBlendState(encima ? (suma ??= dev.CreateBlendState(BlendDescription.AlphaBlend)) : null); ctx.RSSetViewport(0, 0, W, H); ctx.IASetInputLayout(null); ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList); ctx.VSSetShader(vs); ctx.PSSetShader(ps[par]); ctx.PSSetConstantBuffer(0, cb); ctx.PSSetSampler(0, smp);
         ctx.PSSetShaderResource(0, a?.V?.Vista ?? a?.Foto); ctx.PSSetShaderResource(1, b?.V?.Vista ?? b?.Foto); ctx.Draw(3, 0); ctx.PSSetShaderResource(0, null); ctx.PSSetShaderResource(1, null);
     }
-    public void Dispose() { a?.Soltar(); b?.Soltar(); espera?.Soltar(); suma?.Dispose(); vs.Dispose(); ps.Dispose(); cb.Dispose(); smp.Dispose(); }
+    public void Dispose() { a?.Soltar(); b?.Soltar(); espera?.Soltar(); suma?.Dispose(); vs.Dispose(); foreach (var q in ps) q?.Dispose(); cb.Dispose(); smp.Dispose(); }
 }

@@ -23,11 +23,17 @@ Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D
 | `src/Puente.cs`, `extension/` | Browser extension for YouTube Music, and the local bridge it talks to |
 | `src/Hojas.cs`, `Paginas.cs` | Settings and library windows |
 | `src/SinVoz.cs`, `Karaoke.cs` | Karaoke: live vocal removal and the full-screen lyrics |
-| `src/Clipes.cs` | Saves clips with animated lyrics |
+| `src/Clipes.cs` | Saves clips with animated lyrics. For songs from another app, it records that part while it plays and lines it up with the lyrics |
 | `src/Cola.cs` | The queue: order, remove and jump |
 | `src/Historial.cs`, `Resumen.cs` | Listening history and recap |
 | `src/Luces.cs` | Real lights: OpenRGB and WLED |
 | `src/Traductor.cs`, `web/traductor/` | Lyrics translation on the PC |
+| `src/Aspecto.cs`, `Rapido.cs` | Looks with codes, and the quick menu on the player |
+| `src/Telefono.cs`, `web/telefono.html` | Phone control: a small server on the home network, pairing with the Android app, and the page for other phones |
+| `src/Oreja.cs` | Lyrics by ear, with Whisper in a separate process |
+| `src/Novedades.cs`, `Demo.cs` | New versions, and the first-run demo |
+| `src/Guardado.cs`, `Gasto.cs` | Reuses drawings that did not change, and measures the cost of each part |
+| `android/` | The Android app |
 | `src/Idioma.cs`, `ingles.txt` | English texts |
 | `src/Ensayo.cs`, `EnsayoB.cs`, `Fotos.cs` | Automated runs and test renders |
 
@@ -37,6 +43,13 @@ Aureola is a C# / .NET 8 Windows Forms app that draws with Direct3D 11, Direct2D
 - Anything a page keeps from Direct2D or Direct3D must be released in its `Soltar()`. Otherwise it breaks again after the graphics device is rebuilt.
 - Cover images (`Bitmap`) are shared between threads. Read them only inside `lock (bitmap)`.
 - Scene coordinates are pixels on a 1080-high screen, with the origin in the center. `encoge` shrinks them on narrower screens.
+
+- The music page in `Web.cs` is told it is hidden only after it has started playing, and shown again before searching or opening anything in it. A page that has never been visible can't start sound, and its lists only fill while visible.
+- Windows can take back the memory of every browser process except the one that is playing: trimming that one cuts the sound for 80 ms.
+
+### Phone protocol
+
+`Telefono.cs` listens on ports 47841 to 47843, only on private addresses. Every request carries `X-Aureola: 1`. `GET /hola` says which PC it is. `POST /pareja` asks for permission and returns a number that both screens show; `GET /pareja?b=…` returns the key once it is accepted. With the key in the cookie: `/estado`, `/letra`, `/foto`, `/efectos`, `POST /orden` and `POST /mio` (what the phone is playing). `/estado` also brings what the PC asks the phone to do.
 
 ### Adding a text
 

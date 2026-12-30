@@ -24,16 +24,19 @@ public sealed partial class LetraViva : IDisposable
     sealed class Pal { public string S, Cruda, Dib; public double A, B; public int N, L, Li = -1; /* linea de la letra; -1, si es el titulo */ public bool Fuerte; }
     sealed class Tramo { public int Esc, Sem; public double A, B; public List<Pal> P = new(), Antes = new(); public bool Rotulo; }
 
-    readonly Luz luz; readonly Dibujo d; readonly Tipos tipos; readonly ID3D11VertexShader vs, vi; readonly ID3D11PixelShader pf, pi; readonly ID3D11Buffer cb, lote; readonly ID3D11ShaderResourceView loteV; readonly ID3D11SamplerState smp; readonly ID3D11BlendState mezcla; readonly float[] c = new float[32];
+    readonly Luz luz; readonly Dibujo d; readonly Tipos tipos; readonly ID3D11VertexShader vs, vi; readonly ID3D11PixelShader pi; readonly ID3D11PixelShader[] pf = new ID3D11PixelShader[Escenas.Length]; readonly string fuente; readonly ID3D11Buffer cb, lote; readonly ID3D11ShaderResourceView loteV; readonly ID3D11SamplerState smp; readonly ID3D11BlendState mezcla; readonly float[] c = new float[32];
     readonly Pieza[] pz = new Pieza[Tope]; int n; List<Tramo> guion = new(); object deQue; string deClave = "", deFuera = "?"; Cancion can; float asp960 = 960, alto540 = 540, encoge = 1; float La => asp960 + 290; Matrix4x4 M = Matrix4x4.Identity, Mv = Matrix4x4.Identity; double t; float bom; public string Que = ""; public int Piezas;
 
     public LetraViva(Luz l, Dibujo d)
     {
-        luz = l; this.d = d; tipos = new Tipos(l, d); var dev = l.Dev; using var r = new StreamReader(typeof(LetraViva).Assembly.GetManifestResourceStream("viva.hlsl")); string f = r.ReadToEnd(); vs = dev.CreateVertexShader(Luz.Compilar(f, "VS", "vs_5_0")); vi = dev.CreateVertexShader(Luz.Compilar(f, "VI", "vs_5_0")); pf = dev.CreatePixelShader(Luz.Compilar(f, "PF", "ps_5_0")); pi = dev.CreatePixelShader(Luz.Compilar(f, "PI", "ps_5_0"));
+        luz = l; this.d = d; tipos = new Tipos(l, d); var dev = l.Dev; using var r = new StreamReader(typeof(LetraViva).Assembly.GetManifestResourceStream("viva.hlsl")); string f = fuente = r.ReadToEnd(); vs = dev.CreateVertexShader(Luz.Compilar(f, "VS", "vs_5_0")); vi = dev.CreateVertexShader(Luz.Compilar(f, "VI", "vs_5_0")); pi = dev.CreatePixelShader(Luz.Compilar(f, "PI", "ps_5_0"));
         cb = dev.CreateBuffer(new BufferDescription(128, BindFlags.ConstantBuffer, ResourceUsage.Default)); int z = Marshal.SizeOf<Pieza>(); lote = dev.CreateBuffer(new BufferDescription((uint)(z * Tope), BindFlags.ShaderResource, ResourceUsage.Dynamic, CpuAccessFlags.Write, ResourceOptionFlags.BufferStructured, (uint)z)); loteV = dev.CreateShaderResourceView(lote);
         smp = dev.CreateSamplerState(new SamplerDescription(Vortice.Direct3D11.Filter.MinMagMipLinear, TextureAddressMode.Mirror, TextureAddressMode.Mirror, TextureAddressMode.Clamp)); mezcla = dev.CreateBlendState(Vortice.Direct3D11.BlendDescription.AlphaBlend);
         dibT = dev.CreateTexture2D(new Texture2DDescription(Format.B8G8R8A8_UNorm, 2048, 1024, 1, 1, BindFlags.RenderTarget | BindFlags.ShaderResource)); dibV = dev.CreateShaderResourceView(dibT); using (var s = dibT.QueryInterface<IDXGISurface>()) dibD = d.Destino(s); d.Empezar(dibD); d.Acabar();
     }
+
+    /// El fondo de cada escena, preparado la primera vez que sale.
+    ID3D11PixelShader Fondo_(int e) => pf[e] ??= luz.Dev.CreatePixelShader(CompilaFondo(e)); byte[] CompilaFondo(int e) => Luz.Compilar($"#define MODO {e}\n" + fuente, "PF", "ps_5_0"); public void PrepararFondos() => System.Threading.Tasks.Parallel.For(0, Escenas.Length, new ParallelOptions { MaxDegreeOfParallelism = 3 }, i => CompilaFondo(i));
 
     // ---- el guion ----
     static readonly HashSet<string> Flojas = new("a al ante como con cuando de del desde donde e el ella ellas ellos en entre era es esa ese eso esta este esto fue ha han hasta hay he la las le les lo los mas me mi mis muy ni no nos o para pero por porque pues que quien se ser si sin sobre solo son soy su sus tan te tu tus un una uno unos y ya yo voy va eres the and but for from her him his i im in is it its me my of on or our she so that they this to us we were with you your youre all was are be at as if do dont can a an he got get just like".Split(' '));
@@ -81,6 +84,8 @@ public sealed partial class LetraViva : IDisposable
         if (estela) { var a0 = Pan(p, M); var a1 = Pan(p, Mv); float lx = Math.Abs(Pan(p + ex, M).X - a0.X), ly = Math.Abs(Pan(p + ey, M).Y - a0.Y); vx += Math.Clamp((a0.X - a1.X) / Math.Max(lx, 6), -1.6f, 1.6f); vy += Math.Clamp((a0.Y - a1.Y) / Math.Max(ly, 6), -1.6f, 1.6f); if (MathF.Abs(vx) + MathF.Abs(vy) < 0.03f) vx = vy = 0; }
         p = Vector3.Transform(p, M); ex = Vector3.TransformNormal(ex, M); ey = Vector3.TransformNormal(ey, M); b.W = suma; pz[n++] = new Pieza { O = new(p, 0), Ex = new(ex, alfa), Ey = new(ey, borroso), Uv = new(g.U0, g.V0 + (g.V1 - g.V0) * r0, g.U1, g.V0 + (g.V1 - g.V0) * r1), A = a, B = b, M = new(vx, vy, lado, borde) };
     }
+    /// Una letra con canto: la cara y, detras, las capas que le dan cuerpo, cada una corrida «paso».
+    void Canto(string f, char ch, Vector3 o, float tam, Vector3 ux, Vector3 uy, Vector4 a, Vector4 b, Vector4 la, Vector3 paso, int cap, float alfa, float vy = 0) { if (n + 2 > Tope) return; int antes = n; Letra_(f, ch, o, tam, ux, uy, a, b, alfa, 0, 0, vy); if (n == antes) return; pz[n - 1].O.W = 4; pz[n++] = new Pieza { O = new(Vector3.TransformNormal(paso, M), 5), A = la, M = new(cap, 0, 0, 0) }; }
     static Vector2 Pan(Vector3 p, Matrix4x4 m) { p = Vector3.Transform(p, m); float h = Math.Max(0.06f, 1 + p.Z / 1500); return new(p.X / h, p.Y / h); }
     /// Un trazo de puntas redondas, o una caja si es ancho.
     void Raya(Vector2 a, Vector2 b, float g, Vector4 co, float alfa, float lado = 0, float red = -1, float z = 0) { if (alfa <= 0.004f || n >= Tope) return; var v = b - a; float l = v.Length(); var u = l < 0.01f ? new Vector2(1, 0) : v / l; var w = new Vector2(-u.Y, u.X); float m = 1.5f; var o = a - u * (g / 2 + m) - w * (g / 2 + m); var p = Vector3.Transform(new Vector3(o, z), M); co.W = 0; pz[n++] = new Pieza { O = new(p, 1), Ex = new(Vector3.TransformNormal(new Vector3(u * (l + g + 2 * m), 0), M), alfa), Ey = new(Vector3.TransformNormal(new Vector3(w * (g + 2 * m), 0), M), 0), Uv = new(m, 0, 0, 0), A = co, B = co, M = new(0, 0, lado, red < 0 ? g / 2 : red) }; }
@@ -134,7 +139,7 @@ public sealed partial class LetraViva : IDisposable
             if (pasa == 0) Penumbra(o + ux * (w0 / 2) - uy * (ta * 0.34f), w0 * 0.94f, ta * 0.42f, ux, uy, 105, 0.50f * al * U(t, fi[i].P[0].A, 0.35)); float x = 0; foreach (var p in fi[i].P) { string q = p.S.ToUpperInvariant(); var me = tipos.Medir(Gruesa, q); bool ahora = t >= p.A && t < p.B + 0.1; float lat = ahora ? 1 + 0.045f * bom : 1; for (int j = 0; j < q.Length; j++)
             {
                 double a = p.A + j * Math.Min(0.028, (p.B - p.A) * 0.5 / q.Length); float u = U(t, a, 0.30); if (u <= 0) continue; float e = Sal(u), jr = fi[i].G ? (Az(j * 7 + i, sem) - 0.5f) * 0.10f : 0, jy = fi[i].G ? (Az(j * 5 + i, sem + 9) - 0.5f) * 0.045f * ta : 0; var vx = Vector3.Normalize(ux + uy * jr); var vy = new Vector3(-vx.Y, vx.X, 0); float esc = ta * (0.62f + 0.38f * Reb(u)) * lat; var ce = o + ux * ((x + me.X[j]) * ta) + uy * (jy + (1 - e) * 70) + new Vector3(0, 0, -(1 - e) * 520); float ap = Math.Min(1, u * 3.2f) * al, vyy = (1 - e) * 0.55f;
-                if (pasa == 0) { Letra_(Gruesa, q[j], ce + new Vector3(0.050f * ta, 0.085f * ta, 0), esc, vx, vy, default, default, 0.42f * ap, 0.20f); continue; } int cap = fi[i].G ? 11 : 6; float pa = ta * (fi[i].G ? 0.0040f : 0.0050f); for (int z = cap; z > 0; z--) Letra_(Gruesa, q[j], ce + new Vector3(pa * z * 0.55f, pa * z, z * 1.5f), esc, vx, vy, Me(la, cb2, 0.35f * (1 - z / (float)cap)), la, ap, 0, 0, vyy); Letra_(Gruesa, q[j], ce, esc, vx, vy, ca, cb2, ap, 0, 0, vyy);
+                if (pasa == 0) { Letra_(Gruesa, q[j], ce + new Vector3(0.050f * ta, 0.085f * ta, 0), esc, vx, vy, default, default, 0.42f * ap, 0.20f); continue; } int cap = fi[i].G ? 11 : 6; float pa = ta * (fi[i].G ? 0.0040f : 0.0050f); Canto(Gruesa, q[j], ce, esc, vx, vy, ca, cb2, la, new(pa * 0.55f, pa, 1.5f), cap, ap, vyy);
             } x += me.Ancho + 0.27f; }
         } }
     }
@@ -227,6 +232,9 @@ public sealed partial class LetraViva : IDisposable
         var s = muestras[esc]; if (s == null) { s = muestras[esc] = new Tramo { Esc = esc, Sem = 7 + esc * 131, A = 0, B = MuestraDura }; s.P.AddRange(Palabras(Di("Baila conmigo"), 0.35, 1.2, 0)); s.P.AddRange(Palabras(Di("bajo la luna"), 1.75, 1.3, 1)); s.P.AddRange(Palabras(Di("toda la noche"), 3.3, 1.3, 2)); foreach (var p in s.P) p.Li = p.L; Pide(s); } Escena(destino, W, H, s, 1, 1, true); Duo = du;
     }
 
+    /// Falta por llegar algo que cambiaria la imagen aunque la cancion este en pausa: la portada grande, una letra o un dibujo.
+    public bool Pendiente => llega != null || porPintar.Count > 0 || tipos.Faltan;
+
     // ---- pintar ----
     public unsafe bool Pintar(ID3D11RenderTargetView destino, int W, int H, Cancion k, Letra l, double seg, Vector3[] pal, Oido o, List<int> fuera)
     {
@@ -239,11 +247,11 @@ public sealed partial class LetraViva : IDisposable
         n = 0; Array.Clear(c); pl = default; Coreografia(s); Vector4 mas = new(c[28], c[29], c[30], c[31]);
         var x = luz.Ctx; void Datos(float al) { var q = stackalloc float[36]; q[0] = W; q[1] = H; q[2] = (float)(t % 3600); q[3] = al; q[4] = s.Esc; q[5] = bom; q[6] = 0; q[7] = encoge; for (int j = 0; j < 16; j++) q[8 + j] = c[12 + j]; q[24] = pl.X; q[25] = pl.Y; q[26] = pl.Z; q[27] = pl.W; q[28] = mas.X; q[29] = mas.Y; q[30] = mas.Z; q[31] = mas.W; x.UpdateSubresource(cb, 0, null, (nint)q, 0, 0); }
         x.OMSetRenderTargets(destino); x.OMSetBlendState(primera && fondo >= 1 ? null : mezcla); x.RSSetViewport(0, 0, W, H); x.IASetInputLayout(null); x.IASetPrimitiveTopology(PrimitiveTopology.TriangleList); x.PSSetConstantBuffer(0, cb); x.VSSetConstantBuffer(0, cb); x.PSSetSampler(0, smp); x.PSSetShaderResource(0, foto); x.PSSetShaderResource(1, tipos.Vista); x.PSSetShaderResource(2, dibV); x.VSSetShaderResource(3, loteV); x.PSSetShaderResource(3, loteV);
-        Datos(fondo); x.VSSetShader(vs); x.PSSetShader(pf); x.Draw(3, 0); if (n > 0 && letras > 0.004f) { var mp = x.Map(lote, 0, MapMode.WriteDiscard); fixed (Pieza* p = pz) Buffer.MemoryCopy(p, (void*)mp.DataPointer, Marshal.SizeOf<Pieza>() * (long)Tope, Marshal.SizeOf<Pieza>() * (long)n); x.Unmap(lote, 0); Datos(letras); x.OMSetBlendState(mezcla); x.VSSetShader(vi); x.PSSetShader(pi); x.RSSetState(sinCaras ??= luz.Dev.CreateRasterizerState(new RasterizerDescription(CullMode.None, Vortice.Direct3D11.FillMode.Solid))); x.DrawInstanced(6, (uint)n, 0, 0); x.RSSetState(null); Piezas += n; }
+        Datos(fondo); x.VSSetShader(vs); x.PSSetShader(Fondo_(s.Esc)); x.Draw(3, 0); if (n > 0 && letras > 0.004f) { var mp = x.Map(lote, 0, MapMode.WriteDiscard); fixed (Pieza* p = pz) Buffer.MemoryCopy(p, (void*)mp.DataPointer, Marshal.SizeOf<Pieza>() * (long)Tope, Marshal.SizeOf<Pieza>() * (long)n); x.Unmap(lote, 0); Datos(letras); x.OMSetBlendState(mezcla); x.VSSetShader(vi); x.PSSetShader(pi); x.RSSetState(sinCaras ??= luz.Dev.CreateRasterizerState(new RasterizerDescription(CullMode.None, Vortice.Direct3D11.FillMode.Solid))); x.DrawInstanced(6, (uint)n, 0, 0); x.RSSetState(null); Piezas += n; }
         for (uint j = 0; j < 4; j++) x.PSSetShaderResource(j, null); x.VSSetShaderResource(3, null);
     }
     ID3D11RasterizerState sinCaras;
-    public void Dispose() { foto?.Dispose(); tipos.Dispose(); dibD.Dispose(); dibV.Dispose(); dibT.Dispose(); sinCaras?.Dispose(); vs.Dispose(); vi.Dispose(); pf.Dispose(); pi.Dispose(); cb.Dispose(); loteV.Dispose(); lote.Dispose(); smp.Dispose(); mezcla.Dispose(); }
+    public void Dispose() { foto?.Dispose(); tipos.Dispose(); dibD.Dispose(); dibV.Dispose(); dibT.Dispose(); sinCaras?.Dispose(); vs.Dispose(); vi.Dispose(); foreach (var q in pf) q?.Dispose(); pi.Dispose(); cb.Dispose(); loteV.Dispose(); lote.Dispose(); smp.Dispose(); mezcla.Dispose(); }
 }
 
 /// Que dibujo sale con cada palabra, en espanol y en ingles.

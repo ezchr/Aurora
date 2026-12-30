@@ -149,6 +149,12 @@ sealed class Atajos : NativeWindow, IDisposable
     public void Dispose() { for (int i = 0; i < 5; i++) UnregisterHotKey(Handle, i); DestroyHandle(); }
 }
 
+sealed class Pausa : IDisposable
+{   // despertador de precision: esperar 10 ms sin dar vueltas
+    [DllImport("kernel32.dll")] static extern nint CreateWaitableTimerExW(nint a, nint n, uint f, uint acc); [DllImport("kernel32.dll")] static extern bool SetWaitableTimer(nint h, ref long t, int p, nint c, nint d, bool r); [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(nint h, uint ms); [DllImport("kernel32.dll")] static extern bool CloseHandle(nint h);
+    readonly nint h = CreateWaitableTimerExW(0, 0, 2, 0x1F0003); public void Dormir(double s) { long t = -(long)(s * 1e7); if (h != 0 && SetWaitableTimer(h, ref t, 0, 0, 0, false)) WaitForSingleObject(h, 100); else System.Threading.Thread.Sleep(1); } public void Dispose() => CloseHandle(h);
+}
+
 /// Una superficie dibujable compuesta por Windows con transparencia de verdad.
 public sealed class Lienzo : IDisposable
 {
@@ -160,6 +166,14 @@ public sealed class Lienzo : IDisposable
     }
     public ID3D11RenderTargetView Rtv { get { if (rtv == null) { using var t = Sc.GetBuffer<ID3D11Texture2D>(0); rtv = dev.CreateRenderTargetView(t); } return rtv; } }
     public ID2D1Bitmap1 Des(Dibujo d) { if (des == null) { using var s = Sc.GetBuffer<IDXGISurface>(0); des = d.Destino(s); } return des; }
+    // Algunos controladores (NVIDIA) no dejan ensenar dos ventanas con menos de un milisegundo entre una y otra, y esa espera la hacen dando vueltas: con cinco ventanas, casi todo el gasto era ese.
+    // Si aqui pasa, se espera durmiendo. Donde no pasa, no se espera nada. Solo se usa desde el hilo que dibuja.
+    static readonly Pausa pausa = new(); static long ultima; static int sospechas; static bool frena; public static bool Frena => frena;
+    public void Mostrar()
+    {
+        double van = System.Diagnostics.Stopwatch.GetElapsedTime(ultima).TotalMilliseconds; if (frena && van < 0.95) pausa.Dormir((1.02 - van) / 1000); long a = System.Diagnostics.Stopwatch.GetTimestamp(); Sc.Present(0).CheckError(); ultima = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (!frena && van < 0.6) { double tardo = (ultima - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; if (Math.Abs(van + tardo - 1) < 0.12) { if (++sospechas > 40) frena = true; } else if (sospechas > 0) sospechas--; }
+    }
     public void Tam(int w, int h) { if (w == W && h == H) return; rtv?.Dispose(); rtv = null; des?.Dispose(); des = null; dev.ImmediateContext.OMSetRenderTargets((ID3D11RenderTargetView)null); Sc.ResizeBuffers(2, (uint)w, (uint)h, Format.B8G8R8A8_UNorm, SwapChainFlags.None).CheckError(); W = w; H = h; }
     public void Dispose() { rtv?.Dispose(); des?.Dispose(); Vis.Dispose(); Sc.Dispose(); }
 }

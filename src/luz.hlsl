@@ -55,6 +55,13 @@ float3 color(float x) { x = frac(x) * 5; int i = (int)x; float f = smoothstep(0,
 float poten(float x, float y) { return pow(max(x, 0), y); }   // el ruido puede dar -0.0000001 y pow lo vuelve invalido
 static float2 gP, gN;   // pixel de la pantalla, y hacia donde es "adentro" (y arriba)
 #if ESTILO >= 18 && ESTILO <= 25
+#if ESTILO == 18
+#define LEJOS 2.3
+#elif ESTILO == 19
+#define LEJOS 12
+#else
+#define LEJOS 9.5
+#endif
 // Dentro de la forma = negativo. p va de -1 a 1, y hacia arriba.
 float forma(float2 p, float q) {
 #if ESTILO == 18 || ESTILO == 19
@@ -82,8 +89,9 @@ float3 flotan(float s, float d, float lado, float largo, float tono) {
             float col = fmod(c0 + o + nx, nx), r = azar(float2(col + 1, m * 17 + 3)), v = (17 + 32 * r) * esc, f0 = floor((d - t * v) / ch);
             [unroll] for (int j = -1; j <= 1; j++) {
                 float cel = f0 + j; float2 q = float2(azar(float2(col, cel + m * 31)), azar(float2(cel + 9, col + m * 13))); float hondo = (cel + 0.5 + (q.y - 0.5) * 0.4) * ch + t * v;
-                if (hondo < 0) continue; float naci = energia(s, lado, min(hondo / v * 120, 170)), viva = smoothstep(0.03, 0.38, naci) * exp(-hondo / (grosor * 1.7)) * smoothstep(0, 14 * esc, hondo) * (0.45 + 0.75 * chispas);
-                float2 w = tg * (x - c0 - o - 0.5 - (q.x - 0.5) * 0.45 - 0.16 * sin(t * 1.3 + q.x * 40)) * cw + gN * (d - hondo); float tam = (9 + 10 * q.y) * esc * (0.8 + 0.7 * naci), g = (q.x - 0.5) * 1.1 + 0.45 * sin(t * (0.6 + q.y) + q.x * 30); w = float2(w.x * cos(g) - w.y * sin(g), w.x * sin(g) + w.y * cos(g)) / tam;
+                if (hondo < 0) continue; float2 w = tg * (x - c0 - o - 0.5 - (q.x - 0.5) * 0.45 - 0.16 * sin(t * 1.3 + q.x * 40)) * cw + gN * (d - hondo); float tope = (9 + 10 * q.y) * esc * 1.5; [branch] if (dot(w, w) > LEJOS * tope * tope) continue;   // ni en su mayor tamano llega hasta aqui
+                float naci = energia(s, lado, min(hondo / v * 120, 170)), viva = smoothstep(0.03, 0.38, naci) * exp(-hondo / (grosor * 1.7)) * smoothstep(0, 14 * esc, hondo) * (0.45 + 0.75 * chispas);
+                float tam = (9 + 10 * q.y) * esc * (0.8 + 0.7 * naci), g = (q.x - 0.5) * 1.1 + 0.45 * sin(t * (0.6 + q.y) + q.x * 30); w = float2(w.x * cos(g) - w.y * sin(g), w.x * sin(g) + w.y * cos(g)) / tam;
                 float f = forma(w, q.x), rr = dot(w, w); float3 c = color(tono + q.x * 0.55);
 #if ESTILO == 18
                 float an = exp(-poten(abs(f + 0.06) * 13, 2)); L += (lerp(c, 1, 0.25) * an * 1.0 + c * smoothstep(0.05, -0.8, f) * 0.10 + exp(-dot(w - float2(-0.35, 0.38), w - float2(-0.35, 0.38)) * 42) * 0.9 + c * smoothstep(0.1, -0.3, f) * rr * 0.22) * viva * 1.5;
@@ -99,20 +107,50 @@ float3 flotan(float s, float d, float lado, float largo, float tono) {
 }
 #endif
 
+// En varios estilos lo caro (el ruido, los colores, el sonido de hace un momento) solo depende de en que punto del borde se esta, no de la hondura.
+// Se calcula una vez por cuadro, a lo largo del borde (PREVIO), y aqui se lee: mismo dibujo con una fraccion del trabajo.
+#if ESTILO == 0 || ESTILO == 2 || ESTILO == 3 || ESTILO == 8 || ESTILO == 12 || ESTILO == 16
+#define CON_PREVIO
+static const int NP = 8192; Texture2D<float4> A1 : register(t1); Texture2D<float4> A2 : register(t2);
+struct Fila { float4 a, b; };
+Fila previo(float s, float lado, int k) {
+    float ang = PI * s * lado; float2 giro = float2(cos(ang), sin(ang)); float tono = 0.5 + 0.34 * cos(ang + t * 0.13) + t * 0.012; float fondo = exp(-s * 5) * bombo; Fila f; f.a = 0; f.b = 0;
+#if ESTILO == 0
+    float ek = energia(s, lado, k * 16), n = fbm(float3(giro * (3.2 + k), t * 0.32 + k * 9)); f.a = float4(color(tono + k * 0.17), grosor * (0.10 + ek * 1.15 + (n - 0.35) * 0.55 * (0.35 + nivel) + fondo * 0.35) * (1 + k * 0.32) + 3 * esc); f.b.x = ek;
+#elif ESTILO == 2
+    float e = energia(s, lado, 0), w = fbm(float3(giro * 2.6, t * 0.16)), v = ruido(float3(giro * (20 + 9 * w), t * 0.42 + w * 5)), fino = ruido(float3(giro * 74, t * 0.9)); f.a = k == 0 ? float4(color(tono), grosor * (0.35 + 1.7 * e * (0.45 + v) + 0.4 * w)) : float4(color(tono + 0.28), 0); f.b = float4(poten(v, 1.6) * (0.65 + 0.35 * fino), e, 0, 0);
+#elif ESTILO == 3
+    float ei = energia(saturate(s + (k - 1.5) * 0.012), lado, k * 7), ola = sin(ang * (14 + k * 3) + t * (1.3 + k * 0.4) + k * 1.7) * 0.5 + (ruido(float3(giro * (9 + k * 4), t * 1.1 + k * 5)) - 0.5) * 1.5; f.a = float4(color(tono + k * 0.16), max(grosor * (0.34 + 0.09 * k + ola * (0.07 + 0.75 * ei)), (4 + 2 * k) * esc)); f.b = float4(ei, (0.8 + 1.6 * ei + 0.8 * fondo) * esc, 0, 0);
+#elif ESTILO == 8
+    float e8 = energia(s, lado, 0), top = 0; [unroll] for (int k8 = 0; k8 < 9; k8++) top = max(top, energia(s, lado, k8 * 9) - k8 * k8 * 0.012); f.a = float4(e8, top, 0, 0);
+#elif ESTILO == 12
+    float ek = energia((k + 0.5) / 7.5, lado, k * 3), ek0 = energia((k + 0.5) / 7.5, 1, k * 3), am = lerp(ek0, ek, smoothstep(0, 0.12, s) * smoothstep(1, 0.88, s)), nod = 6 + k * 3; f.a = float4(color(tono + k * 0.13), sin(ang * nod) * sin(t * (17 + k * 5.3)) * am * grosor * 0.34); f.b = float4(am, sin(ang * nod), 0, 0);
+#elif ESTILO == 16
+    float se = floor(t * 11); float3 b16 = float3(giro * (7 + k * 3), se * 1.7 + k * 11); f.a = float4(color(tono + k * 0.1), (ruido(b16) - 0.5) + 0.5 * (ruido(b16 * 2.7) - 0.5) + 0.26 * (ruido(b16 * 7.3) - 0.5)); f.b.x = smoothstep(0.42, 0.62, ruido(float3(giro * 2.2, se * 0.9 + k * 5)));
+#endif
+    return f;
+}
+struct Dos { float4 a : SV_Target0; float4 b : SV_Target1; };
+Dos PREVIO(float4 pos : SV_Position) { int i = (int)pos.x; Fila f = previo((i % NP) / (NP - 1.0), i < NP ? -1 : 1, (int)pos.y); Dos r; r.a = f.a; r.b = f.b; return r; }
+Fila lee(float s, float lado, int k) { float x = saturate(s) * (NP - 1); int i = min((int)x, NP - 2), o = lado > 0 ? NP : 0; x -= i; Fila f; f.a = lerp(A1.Load(int3(o + i, k, 0)), A1.Load(int3(o + i + 1, k, 0)), x); f.b = lerp(A2.Load(int3(o + i, k, 0)), A2.Load(int3(o + i + 1, k, 0)), x); return f; }
+#endif
+
 float3 estilo(float s, float d, float lado, float largo) {
     float ang = PI * s * lado; float2 giro = float2(cos(ang), sin(ang)); float tono = 0.5 + 0.34 * cos(ang + t * 0.13) + t * 0.012;
-    float e = energia(s, lado, 0); float3 L = 0; float fondo = exp(-s * 5) * bombo;
+    float3 L = 0; float fondo = exp(-s * 5) * bombo;
+#if !(ESTILO == 0 || ESTILO == 2 || ESTILO == 3 || ESTILO == 8 || ESTILO == 12)
+    float e = energia(s, lado, 0);
+#endif
 #if ESTILO == 0  // MAREA: agua luminosa; las capas de atras son el sonido de hace un momento
-    [unroll] for (int k = 2; k >= 0; k--) {
-        float ek = energia(s, lado, k * 16), n = fbm(float3(giro * (3.2 + k), t * 0.32 + k * 9));
-        float alto = grosor * (0.10 + ek * 1.15 + (n - 0.35) * 0.55 * (0.35 + nivel) + fondo * 0.35) * (1 + k * 0.32) + 3 * esc;
+    float3 c0 = 0; float e = 0; [unroll] for (int k = 2; k >= 0; k--) {
+        Fila f = lee(s, lado, k); float ek = f.b.x, alto = f.a.w; if (k == 0) { c0 = f.a.rgb; e = ek; }
         float x = d / alto, dentro = smoothstep(1.02, 0.86, x), filo = exp(-poten((d - alto * 0.93) / (1.7 * esc + alto * 0.018), 2));
-        float3 c = color(tono + k * 0.17);
+        float3 c = f.a.rgb;
         L += c * dentro * (0.10 + 0.34 * poten(saturate(x), 2.2)) * (1 - k * 0.22);          // cuerpo de cristal: mas claro hacia la superficie
         L += lerp(c, 1, 0.12) * filo * (0.35 + ek * 1.5) * (k == 0 ? 1 : 0.42);              // la superficie
         L += c * exp(-max(d - alto, 0) / (grosor * 0.42)) * 0.16 * (0.3 + ek) * (x > 0.9);   // lo que ilumina fuera
     }
-    L += color(tono) * exp(-d / (6 * esc)) * (0.5 + e);
+    L += c0 * exp(-d / (6 * esc)) * (0.5 + e);
 #elif ESTILO == 1  // ECO: cada golpe sale del borde y viaja hacia dentro
     float edad = d / vel, a = energia(s, lado, edad), sube = energia(s, lado, max(edad - 3, 0)) - energia(s, lado, edad + 3);
     float cae = exp(-d / (grosor * 1.9));
@@ -120,17 +158,14 @@ float3 estilo(float s, float d, float lado, float largo) {
     L += lerp(color(tono + 0.2 + d / (grosor * 9)), 1, 0.4) * poten(saturate(sube * 3.2), 1.6) * cae * 1.5;
     L += color(tono) * exp(-d / (5 * esc)) * (0.7 + 1.4 * e);
 #elif ESTILO == 2  // AURORA: cortinas que suben desde el borde
-    float w = fbm(float3(giro * 2.6, t * 0.16)), v = ruido(float3(giro * (20 + 9 * w), t * 0.42 + w * 5)), fino = ruido(float3(giro * 74, t * 0.9));
-    float alto = grosor * (0.35 + 1.7 * e * (0.45 + v) + 0.4 * w), cort = poten(v, 1.6) * (0.65 + 0.35 * fino);
+    Fila f0 = lee(s, lado, 0), f1 = lee(s, lado, 1); float alto = f0.a.w, cort = f0.b.x, e = f0.b.y;
     float sube2 = exp(-d / alto) * (1 - exp(-(d + 2) / (grosor * 0.10)));
-    L += lerp(color(tono), color(tono + 0.28), saturate(d / (alto * 1.8))) * sube2 * (0.18 + 1.9 * cort) * (0.35 + 1.5 * e);
-    L += color(tono) * exp(-d / (grosor * 0.16)) * (0.35 + 0.9 * e);
+    L += lerp(f0.a.rgb, f1.a.rgb, saturate(d / (alto * 1.8))) * sube2 * (0.18 + 1.9 * cort) * (0.35 + 1.5 * e);
+    L += f0.a.rgb * exp(-d / (grosor * 0.16)) * (0.35 + 0.9 * e);
 #elif ESTILO == 3  // FILAMENTO: hilos de plasma trenzados
     [unroll] for (int i = 0; i < 4; i++) {
-        float ei = energia(saturate(s + (i - 1.5) * 0.012), lado, i * 7), fase = i * 1.7;
-        float ola = sin(ang * (14 + i * 3) + t * (1.3 + i * 0.4) + fase) * 0.5 + (ruido(float3(giro * (9 + i * 4), t * 1.1 + i * 5)) - 0.5) * 1.5;
-        float sitio = max(grosor * (0.34 + 0.09 * i + ola * (0.07 + 0.75 * ei)), (4 + 2 * i) * esc), w2 = (0.8 + 1.6 * ei + 0.8 * fondo) * esc, q = abs(d - sitio);
-        L += lerp(color(tono + i * 0.16), 1, 0.5 * exp(-q / w2)) * (exp(-q * q / (w2 * w2)) * 1.5 + 0.20 * w2 / (q + w2 * 1.5) * exp(-q / (grosor * 0.55))) * (0.4 + 1.6 * ei);
+        Fila f = lee(s, lado, i); float ei = f.b.x, w2 = f.b.y, q = abs(d - f.a.w);
+        L += lerp(f.a.rgb, 1, 0.5 * exp(-q / w2)) * (exp(-q * q / (w2 * w2)) * 1.5 + 0.20 * w2 / (q + w2 * 1.5) * exp(-q / (grosor * 0.55))) * (0.4 + 1.6 * ei);
     }
 #elif ESTILO == 4  // BRASAS: chispas que nacen con el sonido y conservan la fuerza con que nacieron
     float3 c0 = color(tono); L += c0 * (exp(-d / (4 * esc)) * 0.9 + exp(-d / (grosor * 0.4)) * 0.45) * (0.3 + 1.7 * e);
@@ -139,8 +174,7 @@ float3 estilo(float s, float d, float lado, float largo) {
         [unroll] for (int o = -1; o <= 1; o++) {
             float col = fmod(col0 + o + nx, nx), r = azar(float2(col + 1, m * 17 + 3)), v2 = (26 + 60 * r) * esc, y = (d - t * v2) / (lado2 * 3.2), cel = floor(y);
             float2 q = float2(azar(float2(col, cel + m * 31)), azar(float2(cel + 9, col + m * 13)));
-            float hondo = d - (frac(y) - 0.15 - 0.7 * q.y) * lado2 * 3.2, nacio = energia(s, lado, hondo / v2 * 120), viva = poten(nacio, 1.6) * exp(-hondo / (grosor * (1.1 + r)));
-            float2 dist = float2((x - col0 - o - 0.5 - (q.x - 0.5) * 0.7 - 0.2 * sin(t * 2 + q.x * 40)) * lado2, d - hondo); float w3 = (1.2 + 1.9 * q.y) * esc, rr = dot(dist, dist);
+            float hondo = d - (frac(y) - 0.15 - 0.7 * q.y) * lado2 * 3.2; float2 dist = float2((x - col0 - o - 0.5 - (q.x - 0.5) * 0.7 - 0.2 * sin(t * 2 + q.x * 40)) * lado2, d - hondo); float w3 = (1.2 + 1.9 * q.y) * esc, rr = dot(dist, dist); [branch] if (rr > w3 * w3 * 290) continue; float nacio = energia(s, lado, hondo / v2 * 120), viva = poten(nacio, 1.6) * exp(-hondo / (grosor * (1.1 + r)));
             L += lerp(color(tono + q.x * 0.4), 1, 0.45) * viva * (exp(-rr / (w3 * w3)) * 3.2 + exp(-rr / (w3 * w3 * 22)) * 0.35) * (0.7 + 0.6 * platos) * (0.4 + chispas);
         }
     }
@@ -163,8 +197,7 @@ float3 estilo(float s, float d, float lado, float largo) {
     float2 q7 = float2(frac(x7) - 0.5, frac(d / a7) - 0.5); float r7 = length(q7), on = smoothstep(f7 * 0.16 + 0.02, f7 * 0.16 + 0.14, e7 + 0.10 * (f7 < 1)) * step(f7, 5.5) * exp(-f7 * 0.12);
     float3 c7 = color(tono + f7 * 0.07); L += lerp(c7, 1, 0.35 * smoothstep(0.3, 0, r7)) * smoothstep(0.40, 0.24, r7) * (0.05 + 1.7 * on) * step(f7, 5.5) + c7 * on * exp(-r7 * r7 * 5) * 0.30;
 #elif ESTILO == 8  // BARRAS: ecualizador que crece desde el borde, con el pico que cae despacio
-    float a8 = 15 * esc, n8 = floor(2 * largo / a8), x8 = frac(s * lado * 0.5 + 1) * n8, sc8 = abs(frac((floor(x8) + 0.5) / n8 + 0.5) - 0.5) * 2, e8 = energia(sc8, lado, 0), top = 0;
-    [unroll] for (int k8 = 0; k8 < 9; k8++) top = max(top, energia(sc8, lado, k8 * 9) - k8 * k8 * 0.012);
+    float a8 = 15 * esc, n8 = floor(2 * largo / a8), x8 = frac(s * lado * 0.5 + 1) * n8, sc8 = abs(frac((floor(x8) + 0.5) / n8 + 0.5) - 0.5) * 2, e8, top; { Fila f = lee(sc8, lado, 0); e8 = f.a.x; top = f.a.y; }
     float h8 = grosor * (0.06 + 2.0 * e8), ph = grosor * (0.06 + 2.0 * top) + 5 * esc, m8 = smoothstep(0.42, 0.34, abs(frac(x8) - 0.5)); float3 c8 = color(tono + d / (grosor * 6));
     L += c8 * m8 * smoothstep(h8 + esc, h8 - esc, d) * (0.45 + 0.9 * d / max(h8, 1)) + lerp(c8, 1, 0.4) * m8 * smoothstep(2.4 * esc, 1.2 * esc, abs(d - ph)) * 1.3 + c8 * exp(-max(d - h8, 0) / (grosor * 0.35)) * 0.12 * (0.3 + e8);
 #elif ESTILO == 9  // HUMO
@@ -178,9 +211,8 @@ float3 estilo(float s, float d, float lado, float largo) {
     float cu = smoothstep(0, 0.35, g11 * 1.35 - d / al11 * 0.55), ve = poten(1 - abs(2 * frac(g11 * 3.2 + a11) - 1), 7); L += (lerp(color(tono + b11 * 0.6), color(tono + 0.35 + a11 * 0.4), smoothstep(0.35, 0.65, g11)) * (0.32 + 0.5 * e) + color(tono + 0.1) * ve * 0.55 * (0.4 + e)) * cu * exp(-d / (al11 * 1.4));
 #elif ESTILO == 12 // CUERDAS: vibran como las de un instrumento, cada una con su parte del sonido
     [unroll] for (int k12 = 0; k12 < 6; k12++) {
-        float ek = energia((k12 + 0.5) / 7.5, lado, k12 * 3), ek0 = energia((k12 + 0.5) / 7.5, 1, k12 * 3), am = lerp(ek0, ek, smoothstep(0, 0.12, s) * smoothstep(1, 0.88, s)), nod = 6 + k12 * 3;
-        float onda = sin(ang * nod) * sin(t * (17 + k12 * 5.3)) * am * grosor * 0.34, q12 = abs(d - grosor * (0.18 + 0.20 * k12) - onda), w12 = (1.5 - 0.13 * k12) * esc, estela = exp(-poten((d - grosor * (0.18 + 0.20 * k12)) / (abs(sin(ang * nod)) * am * grosor * 0.34 + 1.5 * esc), 2));
-        float3 c12 = color(tono + k12 * 0.13); L += lerp(c12, 1, 0.3) * exp(-q12 * q12 / (w12 * w12)) * (0.5 + 1.8 * am) + c12 * estela * (0.05 + 0.42 * am);
+        Fila f = lee(s, lado, k12); float am = f.b.x, onda = f.a.w, q12 = abs(d - grosor * (0.18 + 0.20 * k12) - onda), w12 = (1.5 - 0.13 * k12) * esc, estela = exp(-poten((d - grosor * (0.18 + 0.20 * k12)) / (abs(f.b.y) * am * grosor * 0.34 + 1.5 * esc), 2));
+        float3 c12 = f.a.rgb; L += lerp(c12, 1, 0.3) * exp(-q12 * q12 / (w12 * w12)) * (0.5 + 1.8 * am) + c12 * estela * (0.05 + 0.42 * am);
     }
 #elif ESTILO == 13 // GALAXIA
     float3 p13 = float3(giro * 3, d / (grosor * 2.4) + t * 0.02); float a13 = fbm(p13), b13 = fbm(p13 * 2.2 + a13 * 2), al13 = grosor * (1.0 + 1.6 * e); L += (color(tono) * poten(b13, 2) * 1.5 + color(tono + 0.4) * poten(a13, 3) * 1.6) * exp(-d / al13) * (0.4 + 1.1 * e);
@@ -196,9 +228,9 @@ float3 estilo(float s, float d, float lado, float largo) {
     }
     L += color(tono) * exp(-d / (6 * esc)) * (0.25 + 0.6 * e);
 #elif ESTILO == 16 // RELAMPAGO: salta con el bombo
-    float se = floor(t * 11), br16 = bombo * bombo; [unroll] for (int k16 = 0; k16 < 4; k16++) {
-        float3 b16 = float3(giro * (7 + k16 * 3), se * 1.7 + k16 * 11); float of = (ruido(b16) - 0.5) + 0.5 * (ruido(b16 * 2.7) - 0.5) + 0.26 * (ruido(b16 * 7.3) - 0.5), on16 = smoothstep(0.42, 0.62, ruido(float3(giro * 2.2, se * 0.9 + k16 * 5))), q16 = abs(d - grosor * (0.5 + 0.12 * k16 + 1.15 * of)), w16 = (1.6 - 0.3 * k16) * esc;
-        L += (lerp(color(tono + k16 * 0.1), 1, 0.55) * exp(-q16 * q16 / (w16 * w16)) * 2.4 + color(tono + k16 * 0.1) * w16 * 1.6 / (q16 + w16 * 3) * exp(-q16 / (grosor * 0.6))) * on16 * br16;
+    float br16 = bombo * bombo; [unroll] for (int k16 = 0; k16 < 4; k16++) {
+        Fila f = lee(s, lado, k16); float of = f.a.w, on16 = f.b.x, q16 = abs(d - grosor * (0.5 + 0.12 * k16 + 1.15 * of)), w16 = (1.6 - 0.3 * k16) * esc;
+        L += (lerp(f.a.rgb, 1, 0.55) * exp(-q16 * q16 / (w16 * w16)) * 2.4 + f.a.rgb * w16 * 1.6 / (q16 + w16 * 3) * exp(-q16 / (grosor * 0.6))) * on16 * br16;
     }
     L += color(tono) * (exp(-d / (grosor * 0.5)) * (0.22 + 0.9 * e + 0.5 * br16) + exp(-d / (4 * esc)) * 0.5);
 #elif ESTILO == 17 // LLUVIA: cae por la pantalla de verdad y salpica abajo
@@ -218,8 +250,8 @@ float3 estilo(float s, float d, float lado, float largo) {
     float mon = (gP.y > res.y * 0.5) * grosor * (0.10 + 0.55 * energia(s, lado, 6) + 0.16 * ruido(float3(gP.x / (90 * esc), 3, t * 0.05))), y26 = res.y - gP.y; L += lerp(color(tono), 1, 0.45) * smoothstep(mon + 2 * esc, mon - 2 * esc, y26) * (0.35 + 0.5 * y26 / max(mon, 1)) + color(tono) * exp(-d / (6 * esc)) * 0.4;
 #else // FUEGOS ARTIFICIALES
     [unroll] for (int k27 = 0; k27 < 9; k27++) {
-        float pe = 1.5 + 0.35 * k27, fa = t / pe + k27 * 0.37, id27 = floor(fa), f27 = frac(fa), u27 = azar(float2(id27, k27 + 2)), hd = grosor * (0.9 + 0.9 * azar(float2(k27, id27 + 6))), dx27 = (frac(s * lado * 0.5 - u27 + 0.5) - 0.5) * 2 * largo; float2 q27 = float2(dx27, d - hd);
-        float fz = 0.22 + 0.78 * energia(abs(frac(u27 + 0.5) - 0.5) * 2, u27 < 0.5 ? 1 : -1, min(f27 * pe * 120, 200)), R27 = grosor * (0.65 + 1.0 * fz) * (1 - exp(-f27 * 5)), ap = (1 - f27) * (1 - f27) * smoothstep(0.05, 0.3, fz); q27.y += f27 * f27 * grosor * 0.28;
+        float pe = 1.5 + 0.35 * k27, fa = t / pe + k27 * 0.37, id27 = floor(fa), f27 = frac(fa), u27 = azar(float2(id27, k27 + 2)), hd = grosor * (0.9 + 0.9 * azar(float2(k27, id27 + 6))), dx27 = (frac(s * lado * 0.5 - u27 + 0.5) - 0.5) * 2 * largo; float2 q27 = float2(dx27, d - hd + f27 * f27 * grosor * 0.28); [branch] if (dot(q27, q27) > 31 * grosor * grosor) continue;   // demasiado lejos hasta para su resplandor
+        float fz = 0.22 + 0.78 * energia(abs(frac(u27 + 0.5) - 0.5) * 2, u27 < 0.5 ? 1 : -1, min(f27 * pe * 120, 200)), R27 = grosor * (0.65 + 1.0 * fz) * (1 - exp(-f27 * 5)), ap = (1 - f27) * (1 - f27) * smoothstep(0.05, 0.3, fz);
         if (dot(q27, q27) < R27 * R27 * 2.2) { float an27 = atan2(q27.y, q27.x), nr = 15 + 4 * k27, sec = (floor(an27 / 6.2832 * nr) + 0.5), a27 = sec / nr * 6.2832, r1 = R27 * (0.65 + 0.35 * azar(float2(sec, id27))); float2 dirr = float2(cos(a27), sin(a27)); float al27 = dot(q27, dirr), pe27 = length(q27 - dirr * clamp(al27, r1 * 0.55, r1)); L += lerp(color(tono + k27 * 0.17 + 0.1 * azar(float2(sec, 5))), 1, 0.35) * (exp(-pe27 * pe27 / (3.2 * esc * esc)) * (0.25 + 0.75 * saturate(al27 / r1)) + exp(-dot(q27 - dirr * r1, q27 - dirr * r1) / (9 * esc * esc)) * 1.4) * ap * 3.6; }
         L += color(tono + k27 * 0.17) * exp(-dot(q27, q27) / (R27 * R27 + 1)) * ap * 0.35;
     }

@@ -30,7 +30,7 @@ public sealed class Tipos : IDisposable
         this.d = d; ctx = l.Ctx; tex = l.Dev.CreateTexture2D(new Texture2DDescription(Format.R16_UNorm, AW, AH, 1, 1, BindFlags.ShaderResource)); Vista = l.Dev.CreateShaderResourceView(tex);
         for (int i = 0; i < 2; i++) new Thread(() => { try { foreach (var (f, c, q) in pide.GetConsumingEnumerable()) { try { Hacer(f, c, q); } catch (Exception e) { q.Vacio = true; Diario.Apuntar("letra " + (int)c, e); } hechos.Enqueue(q); } } catch (ObjectDisposedException) { } }) { IsBackground = true, Name = "letras", Priority = ThreadPriority.BelowNormal }.Start();
     }
-    public Glifo Dame(string f, char c) { if (g.TryGetValue((f, c), out var q)) return q; q = new Glifo(); g[(f, c)] = q; if (char.IsWhiteSpace(c)) { q.Listo = q.Vacio = true; return q; } pide.Add((f, c, q)); return q; }
+    public bool Faltan => pide.Count > 0 || !hechos.IsEmpty; public Glifo Dame(string f, char c) { if (g.TryGetValue((f, c), out var q)) return q; q = new Glifo(); g[(f, c)] = q; if (char.IsWhiteSpace(c)) { q.Listo = q.Vacio = true; return q; } pide.Add((f, c, q)); return q; }
     public void Pedir(string f, string s) { foreach (char c in s) Dame(f, c); }
 
     /// Pone en la lamina las que ya se calcularon. Unas pocas por cuadro, para no dar tirones.

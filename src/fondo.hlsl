@@ -13,9 +13,24 @@ float3 fluido(Texture2D T, float2 uv) {
     float2 q = p * 0.42 + 0.5; float3 c = 0; [unroll] for (int j = 0; j < 4; j++) c += T.SampleLevel(S, q + float2(j & 1, j >> 1) * 0.05 - 0.025, 4.6).rgb * 0.25;
     float g = dot(c, float3(0.3, 0.59, 0.11)); c = max(lerp(g, c, 1.28), 0); float luz = 0.5 + 0.5 * sin(p.x * 2.3 + p.y * 1.7 + k); return c * (0.80 + 0.30 * luz + 0.10 * bombo);   // vetas de luz que siguen la corriente
 }
+#ifndef MA
+#define MA 0
+#define MB 0
+#endif
+// Un sombreador por pareja de modos (lo que entra y lo que sale): asi la grafica no calcula el que no se ve.
 float4 PS(float4 pos : SV_Position) : SV_Target {
-    float2 uv = pos.xy / res; float3 a = modoA > 1.5 ? fluido(A, uv) : modoA > 0.5 ? video(A, uv, aspA) : 0, b = modoB > 1.5 ? fluido(B, uv) : modoB > 0.5 ? video(B, uv, aspB) : 0;
-    float na = modoA > 0.5, nb = modoB > 0.5, m = smoothstep(0, 1, mezcla), al = lerp(nb, na, m); float3 c = lerp(b, a, m);
+    float2 uv = pos.xy / res; float3 a = 0, b = 0;
+#if MA == 2
+    a = fluido(A, uv);
+#elif MA == 1
+    a = video(A, uv, aspA);
+#endif
+#if MB == 2
+    b = fluido(B, uv);
+#elif MB == 1
+    b = video(B, uv, aspB);
+#endif
+    float na = MA > 0, nb = MB > 0, m = smoothstep(0, 1, mezcla), al = lerp(nb, na, m); float3 c = lerp(b, a, m);
     float2 v = uv - 0.5; c *= (1 - oscuro) * (1 - 0.55 * smoothstep(0.30, 0.95, length(v * float2(1.05, 1.15))));   // los bordes ceden sitio a la luz
     c += (azar(pos.xy + frac(t)) - 0.5) / 255; return float4(saturate(c), 1) * al * presencia;
 }

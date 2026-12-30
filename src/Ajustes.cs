@@ -38,8 +38,9 @@ public sealed class Ajustes
     [JsonIgnore] public bool Karaoke { get; set; } /* no se queda puesto de un dia para otro */ public float KarVoz { get; set; } = 0; /* cuanta voz queda */ public float KarTono { get; set; } = 0; public bool KarPantalla { get; set; } = true;
     public bool Traducir { get; set; } = false; public string TraducirA { get; set; } = "";
     public bool LucesOn { get; set; } = false; public int LucesModo { get; set; } = 0; public float LucesBrillo { get; set; } = 0.8f; public List<string> LucesFuera { get; set; } = new(); public List<string> Wled { get; set; } = new(); public string OpenRgb { get; set; } = "";
-    public int ClipForma { get; set; } = 0; public int ClipEscena { get; set; } = -1; /* -1: las que tengas elegidas */ public bool ClipRotulo { get; set; } = true; public bool ClipTrad { get; set; } = false;
+    public int ClipForma { get; set; } = 0; public int ClipEscena { get; set; } = -1; /* -1: las que tengas elegidas */ public bool ClipRotulo { get; set; } = true; public bool ClipTrad { get; set; } = false; public bool ClipSonido { get; set; } = true;
     public bool SoloMusica { get; set; } = true; public bool MusicaNavegador { get; set; } = false; /* pregunta a Apple y a Deezer si lo del navegador es una cancion: solo si se pide */ public Dictionary<string, bool> Apps { get; set; } = new(); /* las que se dijo a mano que cuentan, o que no */ public Dictionary<string, string> AppsVistas { get; set; } = new(); public List<string> ConCuenta { get; set; } = new(); /* plataformas en las que ya se entro alguna vez */ public List<string> SinCuenta { get; set; } = new(); /* plataformas en las que se eligio seguir sin entrar */
+    public List<EstiloGuardado> Estilos { get; set; } = new(); public string EstiloAntes { get; set; } = ""; public bool ClipMarca { get; set; } = true; public bool AvisaVersion { get; set; } = true; public string VersionVista { get; set; } = ""; public bool Escuchar { get; set; } = false; /* sacar de oido la letra que no esta publicada */ public bool Telefono { get; set; } = false; public List<Movil> Moviles { get; set; } = new(); /* los que tienen la app y ya tienen permiso */ public string TelefonoClave { get; set; } = "";
     public bool ApagarEnJuegos { get; set; } = true;
     public bool OcultaAlGrabar { get; set; } = false;
     public float ReproX { get; set; } = -1; public float ReproY { get; set; } = -1;
@@ -51,12 +52,20 @@ public sealed class Ajustes
         string c = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "datos")); try { Directory.CreateDirectory(c); string p = Path.Combine(c, ".prueba" + Environment.ProcessId); File.WriteAllText(p, ""); File.Delete(p); return c; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Aureola"); }
     }
     static string Ruta => Path.Combine(Carpeta, "ajustes.json");
-    public static Ajustes Leer() { try { var a = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(Ruta)) ?? new(); a.EscenasFuera ??= new(); if (a.EscenaFija > 0) { a.EscenasFuera = LetraViva.Solo(a.EscenaFija - 1); a.EscenaFija = 0; } return a; } catch { return new(); } }
-    public void Guardar() { try { Directory.CreateDirectory(Carpeta); File.WriteAllText(Ruta, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true })); } catch (Exception e) { Diario.Apuntar("ajustes", e); } }
+    public static Ajustes Leer() { try { var a = JsonSerializer.Deserialize(File.ReadAllText(Ruta), Hecho.Default.Ajustes) ?? new(); a.EscenasFuera ??= new(); if (a.EscenaFija > 0) { a.EscenasFuera = LetraViva.Solo(a.EscenaFija - 1); a.EscenaFija = 0; } return a; } catch { return new(); } }
+    [JsonIgnore] public volatile bool EnDemo; /* lo de la demostracion no se guarda */
+    public void Guardar() { if (EnDemo) return; try { Directory.CreateDirectory(Carpeta); File.WriteAllText(Ruta, JsonSerializer.Serialize(this, Hecho.Bonito.Ajustes)); } catch (Exception e) { Diario.Apuntar("ajustes", e); } }
 }
 
 public static class Diario
 {
     public static void Apuntar(string donde, Exception e) => Apuntar(donde + ": " + e.GetType().Name + " " + e.Message + " " + e.StackTrace?.Split('\n')[0].Trim());
     public static void Apuntar(string s) { try { Directory.CreateDirectory(Ajustes.Carpeta); var f = Path.Combine(Ajustes.Carpeta, "diario.txt"); if (File.Exists(f) && new FileInfo(f).Length > 200_000) File.Delete(f); File.AppendAllText(f, $"{DateTime.Now:HH:mm:ss} {s}\n"); } catch { } }
+}
+
+/// Solo pruebas (AUREOLA_HITOS=1): a que milisegundo, desde que se abrio, se llega a cada paso del arranque.
+static class Hito
+{
+    static readonly bool si = Environment.GetEnvironmentVariable("AUREOLA_HITOS") == "1"; static readonly DateTime de = si ? System.Diagnostics.Process.GetCurrentProcess().StartTime : default; static readonly List<string> l = new();
+    public static void Paso(string q) { if (si) lock (l) l.Add($"{(DateTime.Now - de).TotalMilliseconds,5:0} {q}"); } public static string Todos { get { lock (l) return string.Join("\n", l); } }
 }

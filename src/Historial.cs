@@ -13,12 +13,12 @@ public sealed class Historial : IDisposable
 {
     public sealed class Cosa { public string T { get; set; } = ""; public string A { get; set; } = ""; public string F { get; set; } = ""; }
     /// D: dia -> cancion -> { segundos, veces }. H: dia -> segundos en cada una de las 24 horas.
-    sealed class Todo { public Dictionary<string, Cosa> C { get; set; } = new(); public Dictionary<string, Dictionary<string, float[]>> D { get; set; } = new(); public Dictionary<string, float[]> H { get; set; } = new(); }
+    internal sealed class Todo { public Dictionary<string, Cosa> C { get; set; } = new(); public Dictionary<string, Dictionary<string, float[]>> D { get; set; } = new(); public Dictionary<string, float[]> H { get; set; } = new(); }
     static string Ruta => Path.Combine(Ajustes.Carpeta, "historial.json"); static string Dia(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); readonly object k = new(); Todo t = new(); readonly Timer guarda; bool sucio; string clave = ""; double cuenta; public volatile int Version;
 
     public Historial()
     {
-        bool nuevo = false; try { t = JsonSerializer.Deserialize<Todo>(File.ReadAllText(Ruta)) ?? new(); } catch (IOException) { nuevo = !File.Exists(Ruta); } catch (JsonException e) { Diario.Apuntar("historial", e); try { File.Copy(Ruta, Ruta + ".danada", true); } catch (IOException) { } }
+        bool nuevo = false; try { t = JsonSerializer.Deserialize(File.ReadAllText(Ruta), Hecho.Default.HistorialTodo) ?? new(); } catch (IOException) { nuevo = !File.Exists(Ruta); } catch (JsonException e) { Diario.Apuntar("historial", e); try { File.Copy(Ruta, Ruta + ".danada", true); } catch (IOException) { } }
         if (nuevo) Traer(); guarda = new Timer(_ => Guardar(), null, 45000, 45000);
     }
     /// La primera vez se aprovecha lo que ya se sabia: que sono y a que hora. Lo que duro se saca de cuando empezo la siguiente.
@@ -26,7 +26,7 @@ public sealed class Historial : IDisposable
     {
         try
         {
-            var v = JsonSerializer.Deserialize<List<Vecinas.Vez>>(File.ReadAllText(Path.Combine(Ajustes.Carpeta, "seguidas.json"))) ?? new(); v = v.Where(x => x.T != "" && x.A != "").OrderBy(x => x.Cuando).ToList();
+            var v = JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(Ajustes.Carpeta, "seguidas.json")), Hecho.Default.ListVez) ?? new(); v = v.Where(x => x.T != "" && x.A != "").OrderBy(x => x.Cuando).ToList();
             for (int i = 0; i < v.Count; i++) { double s = i + 1 < v.Count ? (v[i + 1].Cuando - v[i].Cuando).TotalSeconds : 150; if (s > 420) s = 180; if (s >= 20) Sumar(v[i].T, v[i].A, v[i].Foto, v[i].Cuando, Math.Min(s, 300), 1); } sucio = v.Count > 0; if (sucio) Diario.Apuntar($"historial: empieza con {v.Count} canciones que ya se sabían");
         }
         catch (IOException) { } catch (JsonException) { }
@@ -64,6 +64,6 @@ public sealed class Historial : IDisposable
         }
         return r;
     }
-    public void Guardar() { string s; lock (k) { if (!sucio) return; sucio = false; s = JsonSerializer.Serialize(t); } try { Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta + ".nueva", s); File.Move(Ruta + ".nueva", Ruta, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Diario.Apuntar("historial", e); sucio = true; } }
+    public void Guardar() { string s; lock (k) { if (!sucio) return; sucio = false; s = JsonSerializer.Serialize(t, Hecho.Default.HistorialTodo); } try { Directory.CreateDirectory(Ajustes.Carpeta); File.WriteAllText(Ruta + ".nueva", s); File.Move(Ruta + ".nueva", Ruta, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Diario.Apuntar("historial", e); sucio = true; } }
     public void Dispose() { guarda.Dispose(); Guardar(); }
 }

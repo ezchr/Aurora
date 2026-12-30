@@ -15,6 +15,7 @@ public sealed class HojaInicio : HojaMusica
 {
     const float W = 440, H = 560; public override string Titulo => Di("Aureola · Empezar"); public override int An => (int)(W + Mg * 2); public override int Al => (int)(H + Mg * 2); public override bool Menu => true; public override bool Fija => true; protected override float Aw => W; protected override float Ah => H; readonly Ajustes aj;
     /// 0 elegir plataforma, 1 iniciar sesion, 2 canciones para empezar, 3 abriendo la plataforma.
+    public Demo Demo; /* pasos 4 (bienvenida) y 5 (la demostracion en marcha) */ public override float Alto => Paso == 5 ? 208 : H;
     public int Paso { get; private set; } public string Id { get; private set; } = ""; readonly HashSet<string> elegidas = new(); readonly List<Pista> marcadas = new(); static List<Pista> populares = new(); static bool pidiendo; volatile List<Pista> halladas; volatile string mal = ""; string q = "", hecha = ""; double quieto, giro; float sube, subeV; volatile bool busca;
     public HojaInicio(Ajustes a, Biblioteca b, Propio p, Servicio u) : base(b, p, u) { aj = a; }
     public void Poner(int paso, string id) { Paso = paso; Id = id; if (paso == 2) { elegidas.Clear(); marcadas.Clear(); q = hecha = ""; halladas = null; sube = subeV = 0; Pedir(); } }
@@ -37,7 +38,17 @@ public sealed class HojaInicio : HojaMusica
     public override void Pintar(Momento m)
     {
         Antes(m); reloj += m.Dt; quieto += m.Dt; giro += m.Dt; Reciben(m); while (Teclas.TryDequeue(out char ch)) { if (ch == 27) { cierra = true; continue; } if (Paso != 2) continue; quieto = 0; if (ch == 8) { if (q.Length > 0) q = q[..^1]; } else if (ch == 13) quieto = 9; else if (!char.IsControl(ch) && q.Length < 60) q += ch; } if (!Hueco(m, 74)) { Despues(); return; } if (cierra || abre < 0.6f) { Clic = false; }
-        var s = Web.De(Id); if (Paso == 0) Plataformas(); else if (Paso == 3) Abriendo(s); else if (Paso == 1) Entrar(s); else Gustos(m, s); if (Cruz()) cierra = true; Tapa(); Despues();
+        var s = Web.De(Id); if (Paso == 0) Plataformas(); else if (Paso == 3) Abriendo(s); else if (Paso == 1) Entrar(s); else if (Paso == 4) Bienvenida(); else if (Paso == 5) Guiada(); else Gustos(m, s); if (Paso != 5 && Cruz()) cierra = true; Tapa(); Despues();
+    }
+    void Aro(float x, float y, float r) { for (int i = 0; i < 40; i++) { var v = Vector3.Lerp(Paleta.Propia[i * 5 / 40], Paleta.Propia[(i * 5 / 40 + 1) % 5], i * 5 / 40f % 1); float a = (float)giro * 0.35f + i * MathF.Tau / 40; d.Arco(x, y, r, a - 0.02f, a + MathF.Tau / 40 + 0.02f, Paleta.Rgb(v), 1, r * 0.30f); } }
+    void Bienvenida()
+    {
+        Aro(W / 2, 132, 44 + 1.5f * MathF.Sin((float)giro * 2)); d.Texto(Di("Esto es Aureola"), 20, 208, W - 40, 42, 29, 750, 1, B); float y = Parrafo(Di("Luces que siguen tu música, la letra en grande, karaoke y mucho más. Míralo con una canción que ya trae: son 45 segundos y no hace falta ninguna cuenta."), 262, 15, 0.78f); if (Pastilla(Di("Ver lo que hace"), W / 2 - 130, y + 24, 260, true, 46)) { Pide = "demo"; Clic = false; } if (Pastilla(Di("Elegir dónde escucho música"), W / 2 - 130, y + 82, 260, false, 38)) { Paso = 0; Clic = false; } d.Texto(Di("Suena una canción: revisa tu volumen."), 20, H - 40, W - 40, 22, 12, 450, 1, B, 0.5f);
+    }
+    void Guiada()
+    {
+        if (Demo is not { Puesta: true } de) { cierra = true; return; } var (t, su) = de.Texto; d.Texto(Dif($"{de.Paso + 1} de 4"), 24, 16, 100, 20, 12.5f, 650, 0, tono); d.Texto(t, 24, 36, W - 48, 32, 21, 750, 0, B); string l1 = su, l2 = ""; if (d.Ancho(su, 14, 450) > W - 48) { int c = su.Length / 2; int i = su.IndexOf(' ', c); if (i > 0) { l1 = su[..i]; l2 = su[(i + 1)..]; } } d.Texto(l1, 24, 72, W - 48, 22, 14, 450, 0, B, 0.8f); d.Texto(l2, 24, 92, W - 48, 22, 14, 450, 0, B, 0.8f); for (int i = 0; i < 4; i++) { float x = 24 + i * (W - 48 + 6) / 4, w = (W - 48 - 18) / 4; d.Caja(x, 124, w, 5, 2.5f, B, 0.18f); float v = Math.Clamp((float)de.Va * 4 - i, 0, 1); if (v > 0) d.Caja(x, 124, Math.Max(5, w * v), 5, 2.5f, tono); }
+        if (Pastilla(Di("Saltar"), 24, 144, 96, false, 32)) Pide = "demo-fin"; if (Pastilla(de.Paso == 3 ? Di("Terminar") : Di("Siguiente"), W - 144, 144, 120, true, 32)) Pide = "demo-sigue"; d.Texto(de.Credito, 24, 183, W - 48, 14, 9.5f, 450, 1, B, 0.45f);
     }
     void Plataformas()
     {
